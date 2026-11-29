@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 import config_studio as C
+import riferimenti_iva
 import db_studio as db
 from fatturapa_core import riepilogo as riepilogo_core
 
@@ -92,8 +93,20 @@ def leggi_righe_db(righe_db):
     return out
 
 
-def linee(righe, cli, tabella, valuta=None):
-    """Righe del documento -> righe del motore FatturaPA. Con valuta='USD' gli importi sono quelli in dollari."""
+def rif_norm(k, data):
+    """Riferimento normativo del codice IVA per un documento con questa data: dal 2027 quello del Testo unico."""
+    if riferimenti_iva.dal_2027(data):
+        nuovo = (k["rif_norm_2027"] if "rif_norm_2027" in k.keys() else "") or riferimenti_iva.converti(k["rif_norm"])
+        if riferimenti_iva.da_aggiornare(nuovo):
+            raise ValueError(f"il codice IVA {k['codice']} non ha ancora il riferimento normativo per le fatture dal "
+                             f"2027 (Testo unico IVA, D.Lgs. 10/2026): scrivilo nella pagina Codici IVA")
+        return nuovo
+    return k["rif_norm"] or ""
+
+
+def linee(righe, cli, tabella, valuta=None, data=None):
+    """Righe del documento -> righe del motore FatturaPA. Con valuta='USD' gli importi sono quelli in dollari.
+    data: data del documento, sceglie il riferimento normativo (fino al 2026 / dal 2027)."""
     out = []
     for r in righe:
         imp = r["importo_valuta"] if valuta else r["importo"]
@@ -111,7 +124,7 @@ def linee(righe, cli, tabella, valuta=None):
         out.append({"descr": r["descrizione"] or "-", "qta": r["quantita"] if con_qta else UNO,
                     "um": r["um"] if con_qta else "", "prezzo": prezzo if con_qta else imp, "totale": imp,
                     "aliquota": Decimal(k["aliquota"]), "natura": k["natura"] or None,
-                    "rif_norm": k["rif_norm"] or "", "codice": cod, "descrittiva": False})
+                    "rif_norm": rif_norm(k, data), "codice": cod, "descrittiva": False})
     prima = next((l for l in out if not l.get("descrittiva")), None)
     for l in out:
         if l.get("descrittiva"):
@@ -185,7 +198,7 @@ def modello_fattura(doc, righe_db, cli, studio, progressivo, valuta=None):
     valuta='USD': la copia per il cliente in dollari (stesso documento, importi in USD, banca in USD)."""
     tabella = codici()
     righe = leggi_righe_db(righe_db)
-    ls = linee(righe, cli, tabella, valuta)
+    ls = linee(righe, cli, tabella, valuta, doc["data"])
     if not any(not l.get("descrittiva") for l in ls):
         raise ValueError("il documento non ha voci con importo")
     tot = totali(ls, tabella)

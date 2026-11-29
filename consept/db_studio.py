@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from datetime import datetime
 
 import config_studio as C
+import riferimenti_iva
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS clienti (
@@ -123,6 +124,8 @@ def inizializza():
                          file_pdf_valuta="TEXT DEFAULT ''")
         aggiungi_colonne(c, "righe", prezzo_valuta="TEXT DEFAULT ''", importo_valuta="TEXT DEFAULT ''")
         aggiungi_colonne(c, "clienti", pagamento="TEXT DEFAULT ''")
+        aggiungi_colonne(c, "codici_iva", rif_norm_2027="TEXT DEFAULT ''")
+        nuovi_rif_2027(c)
         if not c.execute("SELECT 1 FROM pagamenti LIMIT 1").fetchone():
             c.executemany("INSERT INTO pagamenti (nome, modalita, giorni, fine_mese) VALUES (?, ?, ?, ?)",
                           PAGAMENTI_INIZIALI)
@@ -132,6 +135,15 @@ def inizializza():
         if not c.execute("SELECT 1 FROM codici_iva LIMIT 1").fetchone():
             c.executemany("INSERT INTO codici_iva (codice, aliquota, natura, rif_norm, bollo, descrizione) "
                           "VALUES (?, ?, ?, ?, ?, ?)", CODICI_IVA_INIZIALI)
+            nuovi_rif_2027(c)
+
+
+def nuovi_rif_2027(c):
+    """Riferimento per le fatture dal 2027 (Testo unico IVA), proposto dal riferimento attuale."""
+    for k in c.execute("SELECT codice, rif_norm FROM codici_iva WHERE COALESCE(rif_norm_2027, '') = ''").fetchall():
+        nuovo = riferimenti_iva.converti(k["rif_norm"])
+        if nuovo and not riferimenti_iva.da_aggiornare(nuovo):      # le corrispondenze non verificate restano vuote
+            c.execute("UPDATE codici_iva SET rif_norm_2027 = ? WHERE codice = ?", (nuovo, k["codice"]))
 
 
 def aggiungi_colonne(c, tabella, **colonne):
@@ -260,7 +272,7 @@ CAMPI_CLIENTE = ["denominazione", "cf", "piva", "indirizzo", "cap", "comune", "p
 
 
 # ---------------------------------------------------------------- codici IVA
-CAMPI_CODICE_IVA = ["codice", "aliquota", "natura", "rif_norm", "bollo", "descrizione"]
+CAMPI_CODICE_IVA = ["codice", "aliquota", "natura", "rif_norm", "rif_norm_2027", "bollo", "descrizione"]
 
 
 def codici_iva():

@@ -142,7 +142,7 @@
     <section class="blocco">
       <h2>Anticipazioni</h2>
       <p class="aiuto">Spese anticipate per conto del cliente, come il contributo unificato: scrivi qui descrizione e importo.<br>
-         L'IVA non si sceglie: vanno in fattura come «{{ C.ANTICIPAZIONI.rif_norm }}», fuori dal contributo previdenziale, e si sommano al totale.</p>
+         L'IVA non si sceglie: vanno in fattura come «{{ rif_iva(C.ANTICIPAZIONI.rif_norm, doc.data) }}», fuori dal contributo previdenziale, e si sommano al totale.</p>
       <table class="voci" id="voci-anticipazione">
         <thead><tr><th>Descrizione</th><th class="num">Importo €</th><th><span class="nascosto">Togli</span></th></tr></thead>
         <tbody>

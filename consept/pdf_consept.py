@@ -14,6 +14,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import (Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 from reportlab.lib.utils import ImageReader
+import riferimenti_iva
 import testo_ricco
 
 BLU = colors.HexColor("#1F3864")
@@ -210,7 +211,8 @@ def crea_pdf(percorso, f, riep, extra):
         note.extend(R(f["causale"]))
     prot, dt_int = f.get("intento") or (None, None)
     if any(r["natura"] == "N3.5" for r in f["righe"]) and prot and dt_int:
-        note.append(P(f"Operazione non imponibile art. 8 c. 1 lett. c DPR 633/72 - dichiarazione "
+        note.append(P(riferimenti_iva.per_data("Operazione non imponibile art. 8 c. 1 lett. c DPR 633/72", f["data"])
+                      + " - dichiarazione "
                       f"d'intento prot. {prot} del {data_it(dt_int)}"))
     if extra.get("bollo"):
         note.append(P("Imposta di bollo assolta in modo virtuale ai sensi dell'art. 6 D.M. 17/06/2014."))

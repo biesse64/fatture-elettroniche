@@ -26,8 +26,11 @@
         {% for n, testo in nature.items() %}<option value="{{ n }}" {% if k.natura == n %}selected{% endif %}>{{ testo }}</option>{% endfor %}
       </select>
     </label>
-    <label class="largo">Riferimento normativo <small>stampato in fattura accanto alle righe senza IVA</small>
+    <label class="largo">Riferimento normativo, fatture fino al 31/12/2026 <small>stampato in fattura accanto alle righe senza IVA</small>
       <input name="rif_norm" value="{{ k.rif_norm }}" maxlength="100">
+    </label>
+    <label class="largo">Riferimento normativo, fatture dal 01/01/2027 <small>Testo unico IVA (D.Lgs. 10/2026); se lo lasci vuoto lo propone il programma</small>
+      <input name="rif_norm_2027" value="{{ k.rif_norm_2027 }}" maxlength="100">
     </label>
     <label class="spunta largo"><input type="checkbox" name="bollo" value="1" {% if k.bollo %}checked{% endif %}>
       Soggetto a bollo (oltre 77,47 € l'XML dichiara il bollo virtuale di 2 €)</label>

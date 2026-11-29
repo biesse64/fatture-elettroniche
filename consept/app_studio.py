@@ -27,6 +27,7 @@ from calcoli_studio import euro, importo, in_valuta, modello_fattura, numero_tes
 from fatturapa_core import Errore, costruisci_xml, nome_file
 from fatturapa_core import riepilogo
 from pdf_consept import crea_pdf
+import riferimenti_iva
 import testo_ricco
 
 app = Flask(__name__)
@@ -129,6 +130,7 @@ def codici_destinatario():
     return out
 
 
+app.jinja_env.globals.update(da_aggiornare=riferimenti_iva.da_aggiornare)
 app.jinja_env.globals.update(nome_documento=nome_documento, numero_breve=numero_breve,
                              codici_destinatario=codici_destinatario)
 
@@ -1029,7 +1031,7 @@ def api_calcola():
                       "codice_iva": r.get("codice") or "", "prezzo_valuta": None, "importo_valuta": vv})
     out = {"errati": errati, "gruppi": [], "scadenze": [], "codice_cliente": K.codice_riga("", cli)}
     try:
-        ls = K.linee(righe, cli, tabella)
+        ls = K.linee(righe, cli, tabella, data=js.get("data"))
     except ValueError as e:
         out["errore"] = str(e)
         ls = []
@@ -1165,8 +1167,8 @@ def api_cliente():
 # ---------------------------------------------------------------- codici IVA
 NATURE = {
     "": "Con IVA (nessuna natura)",
-    "N1": "N1 - escluse ex art. 15",
-    "N2.1": "N2.1 - non soggette art. 7-7septies",
+    "N1": "N1 - escluse ex art. 15 (dal 2027 art. 29 TU IVA)",
+    "N2.1": "N2.1 - non soggette art. 7-7septies (dal 2027 artt. 17-23 TU IVA)",
     "N2.2": "N2.2 - non soggette, altri casi",
     "N3.1": "N3.1 - non imponibili, esportazioni",
     "N3.2": "N3.2 - non imponibili, cessioni intracomunitarie",
@@ -1204,6 +1206,9 @@ def leggi_codice_iva(form):
         errori.append("Con l'IVA la natura va lasciata vuota.")
     if d["natura"] and not d["rif_norm"]:
         errori.append("Per le righe senza IVA serve il riferimento normativo (stampato in fattura).")
+    if d["natura"] and not d["rif_norm_2027"]:
+        nuovo = riferimenti_iva.converti(d["rif_norm"])                  # proposto dal riferimento attuale
+        d["rif_norm_2027"] = "" if riferimenti_iva.da_aggiornare(nuovo) else nuovo
     return d, errori
 
 
@@ -1237,7 +1242,8 @@ def codice_iva(codice=None):
         db.salva_codice_iva(d, codice)
         flash(f"Codice IVA {d['codice']} salvato.", "ok")
         return redirect(url_for("codici_iva"))
-    vuoto = {"codice": "", "aliquota": "0", "natura": "", "rif_norm": "", "bollo": 1, "descrizione": ""}
+    vuoto = {"codice": "", "aliquota": "0", "natura": "", "rif_norm": "", "rif_norm_2027": "", "bollo": 1,
+             "descrizione": ""}
     return render_template("codice_iva.html", k=k or vuoto, codice=codice, errori=[], nature=NATURE,
                            uso=db.uso_codice_iva(codice) if codice else 0)
 

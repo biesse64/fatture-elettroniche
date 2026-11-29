@@ -17,7 +17,7 @@
       <td>{{ k.descrizione }}</td>
       <td class="num">{{ k.aliquota }}%</td>
       <td>{{ k.natura or '–' }}</td>
-      <td>{{ k.rif_norm or '–' }}</td>
+      <td>{{ k.rif_norm or '–' }}{% if k.rif_norm_2027 and k.rif_norm_2027 != k.rif_norm %}<span class="sotto">dal 2027: {{ k.rif_norm_2027 }}</span>{% elif k.natura and not k.rif_norm_2027 and da_aggiornare(k.rif_norm) %}<span class="sotto avviso-2027">dal 2027: da scrivere (Testo unico IVA)</span>{% endif %}</td>
       <td>{{ 'Sì' if k.bollo else 'No' }}</td>
       <td class="num tenue">{{ uso[k.codice] or '' }}</td>
     </tr>

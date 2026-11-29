@@ -13,6 +13,7 @@ from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate
 import config_studio as C
 from calcoli_studio import euro
 from fatturapa_core import riepilogo
+import riferimenti_iva
 import testo_ricco
 
 ROSSO = colors.HexColor("#B32E35")
@@ -159,7 +160,8 @@ def crea_pdf(percorso, f, tot, studio, privato):
         riep = [[P("Riepilogo", "lbl"), P("Importo", "lbldx")],
                 [P(f"{C.RIF_FORFETTARIO} - non soggetto IVA"), P(euro(tot["onorari"] + tot["bollo"] + tot["cassa"]), "dx")]]
         if tot["anticipazioni"]:
-            riep.append([P(f"{C.ANTICIPAZIONI['etichetta']} - {C.ANTICIPAZIONI['rif_norm']}"),
+            riep.append([P(f"{C.ANTICIPAZIONI['etichetta']} - "
+                           f"{riferimenti_iva.per_data(C.ANTICIPAZIONI['rif_norm'], f['data'])}"),
                          P(euro(tot["anticipazioni"]), "dx")])
         tr = Table(riep, colWidths=[W * 0.38, W * 0.14])
     tr.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), GRIGIO), ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINEA),

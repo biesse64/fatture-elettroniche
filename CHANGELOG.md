@@ -1,5 +1,19 @@
 # Modifiche
 
+## 1.2 — 29 novembre 2026
+
+Testo unico IVA (D.Lgs. 19 gennaio 2026, n. 10), in vigore dal 1° gennaio 2027.
+- Il riferimento normativo in fattura (XML e PDF) dipende dalla data del documento: fino al 31/12/2026
+  i riferimenti al DPR 633/72, dal 01/01/2027 quelli del Testo unico. Vale anche per le note di credito.
+- Corrispondenze applicate: art. 8 c.1 lett. a/b/c -> art. 45 c.1 lett. a/b/d; art. 7-ter -> art. 17;
+  art. 15 -> art. 29 c.1 lett. c. Codici Natura, Tipo documento e Regime fiscale invariati.
+- Consept: in Codici IVA un secondo riferimento «dal 01/01/2027», modificabile, proposto in automatico
+  per N8a, N8b, N8c, NS7x, NS7UE, X15. Per gli altri codici che citano DPR 633/72, DL 331/93 o DL 41/95
+  va scritto a mano: una fattura 2027 che li usa non si genera finché manca.
+- Ing: «Escluse ex art. 15» diventa «art. 29 c. 1 lett. c)» per le fatture 2027.
+- Avvocato: nessun cambiamento (forfettario: art. 1 c. 54-89 L. 190/2014, richiamato dall'art. 157 del
+  Testo unico; anticipazioni «Fuori campo IVA»).
+
 ## 1.1 — 19 novembre 2026
 
 - Da incassare: casella di spunta su ogni fattura (e in intestazione per selezionarle tutte) con il

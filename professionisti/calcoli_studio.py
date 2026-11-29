@@ -6,6 +6,7 @@ import re
 from decimal import Decimal, ROUND_HALF_UP
 
 import config_studio as C
+import riferimenti_iva
 
 ZERO = Decimal("0")
 CENT = Decimal("0.01")
@@ -201,6 +202,11 @@ def modello_fattura(doc, righe_db, cli, studio, progressivo):
             "modalita": C.PAGAMENTO["modalita"], "scadenza": doc["data"], "importo": tot["netto"],
             "istituto": studio["banca"], "iban": studio["iban"]}],
     }
+    # dal 2027 i riferimenti al DPR 633/72 diventano quelli del Testo unico IVA (conta la data del documento)
+    for r in f["righe"]:
+        r["rif_norm"] = riferimenti_iva.per_data(r.get("rif_norm"), doc["data"])
+    if f["cassa"]:
+        f["cassa"]["rif_norm"] = riferimenti_iva.per_data(f["cassa"]["rif_norm"], doc["data"])
     return f, tot
 
 
