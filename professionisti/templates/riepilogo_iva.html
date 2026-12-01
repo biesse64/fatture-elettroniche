@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titolo %}Riepilogo IVA{% endblock %}
+{% block contenuto %}
+<div class="intestazione-pagina">
+  <h1>Riepilogo IVA</h1>
+  <form class="filtri periodo-iva" method="get">
+    <label>Dal <input type="date" name="dal" value="{{ dal.isoformat() }}" required></label>
+    <label>al <input type="date" name="al" value="{{ al.isoformat() }}" required></label>
+    <button class="btn">Mostra</button>
+  </form>
+</div>
+
+<nav class="viste" aria-label="Periodi">
+  {% for nome, p_dal, p_al in periodi %}
+  <a href="{{ url_for('riepilogo_iva', dal=p_dal.isoformat(), al=p_al.isoformat()) }}" {% if p_dal == dal and p_al == al %}aria-current="page"{% endif %}>{{ nome }}</a>
+  {% endfor %}
+</nav>
+
+<p class="aiuto">Fatture e note di credito generate o inviate allo SDI con data dal {{ dal | data_it }} al {{ al | data_it }};
+  bozze, scartate e avvisi esclusi. Le note di credito sono in negativo. Togli la spunta a una fattura per escluderla dal conto.</p>
+
+{% if righe %}
+<section class="riepilogo-iva" aria-label="Riepilogo per aliquota">
+  <table class="elenco somme-iva">
+    <thead><tr><th>Aliquota o natura</th><th class="num">Imponibile</th><th class="num">IVA</th></tr></thead>
+    <tbody id="somme-iva">
+      {% for chiave, s in somme.items() %}
+      <tr><td>{{ chiave }}</td><td class="num">{{ s.imponibile | euro }}</td><td class="num">{{ s.imposta | euro }}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th>Totale <span id="conta-iva" class="sotto-in-riga">{{ righe | length }} {{ 'documento' if righe | length == 1 else 'documenti' }}</span></th>
+      <th class="num" id="tot-imponibile">{{ totale.imponibile | euro }}</th><th class="num" id="tot-iva">{{ totale.iva | euro }}</th></tr></tfoot>
+  </table>
+  <p class="riepilogo-incasso">IVA a debito sulle vendite: <strong id="iva-debito">{{ totale.iva | euro }}</strong>
+    <span class="aiuto">Da versare al netto dell'IVA sugli acquisti del periodo, che il programma non ha.</span></p>
+  {% if stimati %}<p class="avviso">{{ stimati }} {{ 'documento' if stimati == 1 else 'documenti' }} senza voci complete: conteggiati con i totali registrati, senza dettaglio per aliquota.</p>{% endif %}
+</section>
+
+<table class="elenco incasso" id="fatture-iva">
+  <thead><tr><th class="num"><label class="spunta" title="Seleziona tutte / nessuna"><input type="checkbox" id="scegli-tutte" checked aria-label="Seleziona tutti i documenti"></label>N.</th>
+    <th>Data</th><th>Cliente</th><th>Codici</th><th class="num">Imponibile</th><th class="num">IVA</th><th class="num">Totale</th></tr></thead>
+  <tbody>
+    {% for r in righe %}{% set d = r.doc %}
+    <tr class="scelta" data-gruppi='{{ r.gruppi | tojson }}'>
+      <td class="num"><label class="spunta"><input type="checkbox" class="scegli" checked aria-label="Includi {{ nome_documento(d) }}"></label><a href="{{ url_for('documento', did=d.id) }}">{{ 'NC ' if d.tipo == 'TD04' }}{{ numero_breve(d) }}/{{ d.anno }}</a></td>
+      <td>{{ d.data | data_it }}</td>
+      <td><a class="riga-link" href="{{ url_for('documento', did=d.id) }}">{{ d.cliente }}</a></td>
+      <td class="sotto-in-riga">{{ r.codici }}{% if r.stimato %} (totali){% endif %}</td>
+      <td class="num">{{ r.imponibile | euro }}</td>
+      <td class="num">{{ r.iva | euro }}</td>
+      <td class="num">{{ r.totale | euro }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="vuoto">Nessuna fattura emessa con data in questo periodo.</p>
+{% endif %}
+{% endblock %}
+{% block script %}<script src="{{ url_for('static', filename='riepilogo_iva.js') }}"></script>{% endblock %}

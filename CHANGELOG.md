@@ -1,5 +1,14 @@
 # Modifiche
 
+## 1.3 — 1 dicembre 2026
+
+- Nuova pagina «Riepilogo IVA» (Consept e Ing; non per il forfettario): fatture e note di credito
+  generate o inviate in un periodo (mese, trimestre, anno o date a scelta), riepilogo per aliquota e
+  natura come nell'XML, IVA a debito. Ogni documento ha una spunta: togliendola il riepilogo si
+  ricalcola. Note di credito in negativo; bozze, scartate e avvisi esclusi.
+- Verificato sull'archivio Consept: per tutti i 420 documenti emessi il riepilogo coincide con i totali
+  registrati.
+
 ## 1.2 — 29 novembre 2026
 
 Testo unico IVA (D.Lgs. 19 gennaio 2026, n. 10), in vigore dal 1° gennaio 2027.

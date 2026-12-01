@@ -4,6 +4,7 @@ Fatture dello Studio Legale: applicazione locale nel browser (http://127.0.0.1:5
 Si avvia con avvia.command (doppio clic) oppure con:  python3 app_studio.py
 I dati restano nel Mac, nella cartella dati/ accanto a questo file.
 """
+import calendar
 import os
 import re
 import socket
@@ -23,7 +24,7 @@ import db_studio as db
 import pec_studio as pec
 from controlli_fiscali import controlla_cf, controlla_piva, pulisci_piva
 from calcoli_studio import euro, importo, modello_da_xml, modello_fattura, q2, scorporo, totali
-from fatturapa_core import Errore, costruisci_xml, nome_file
+from fatturapa_core import Errore, costruisci_xml, nome_file, riepilogo
 from pdf_studio import crea_pdf
 import riferimenti_iva
 import testo_ricco
@@ -79,7 +80,7 @@ def opzioni():
 @app.context_processor
 def globali():
     return {"C": C, "STATI": C.STATI, "oggi": date.today().isoformat(), "O": opzioni(), "logo": C.LOGO.exists(),
-            "PEC": pec.configurata()}
+            "PEC": pec.configurata(), "CON_IVA": getattr(C, "IVA_PERC", "0") not in ("", "0")}
 
 
 def numero_breve(d):
@@ -1154,6 +1155,92 @@ def main():
 
 
 db.inizializza()
+
+
+# ---------------------------------------------------------------- riepilogo IVA di un periodo
+MODELLO_IVA = modello_documento                      # dall'XML originale se c'e', se no dalle voci
+STATI_EMESSI = ("generata", "inviata", "consegnata", "mancata")     # bozze, scartate e avvisi esclusi
+
+
+def periodi_iva(oggi=None):
+    """Scorciatoie per il riepilogo: mesi e trimestri vicini, anno."""
+    oggi = oggi or date.today()
+    fine_mese = lambda a, m: date(a, m, calendar.monthrange(a, m)[1])
+    mesi = []
+    a, m = oggi.year, oggi.month
+    for _ in range(3):
+        mesi.append((f"{MESI[m - 1].capitalize()} {a}", date(a, m, 1), fine_mese(a, m)))
+        a, m = (a, m - 1) if m > 1 else (a - 1, 12)
+    t = (oggi.month - 1) // 3
+    tri = []
+    a = oggi.year
+    for _ in range(2):
+        tri.append((f"{t + 1}° trimestre {a}", date(a, 3 * t + 1, 1), fine_mese(a, 3 * t + 3)))
+        a, t = (a, t - 1) if t > 0 else (a - 1, 3)
+    anno = [(f"Anno {oggi.year}", date(oggi.year, 1, 1), date(oggi.year, 12, 31)),
+            (f"Anno {oggi.year - 1}", date(oggi.year - 1, 1, 1), date(oggi.year - 1, 12, 31))]
+    return [mesi[1], mesi[0], mesi[2]] + tri + anno
+
+
+def gruppi_iva(doc):
+    """Riepilogo IVA del documento (come nell'XML), in euro; note di credito col segno meno."""
+    _, righe = db.documento(doc["id"])
+    segno = -1 if doc["tipo"] == "TD04" else 1
+    try:
+        f, _ = MODELLO_IVA(doc, righe, db.cliente(doc["cliente_id"]), db.studio())
+        riep = riepilogo(f)
+    except Exception:                                    # dati incompleti: totali registrati, senza dettaglio
+        imp = Decimal(str(doc["imponibile"] or "0")) if "imponibile" in doc.keys() else Decimal(doc["totale"] or "0")
+        iva = Decimal(str(doc["iva"] or "0")) if "iva" in doc.keys() else Decimal("0")
+        return [{"chiave": "non dettagliato", "imponibile": str(segno * imp), "imposta": str(segno * iva)}], True
+    out = []
+    for g in riep["gruppi"]:
+        if g["natura"]:
+            chiave = f"{g['natura']} – {g['rif_norm']}" if g["rif_norm"] else g["natura"]
+        else:
+            chiave = f"IVA {formato_aliquota(g['aliquota'])}%"
+        out.append({"chiave": chiave, "imponibile": str(segno * q2(g["imponibile"])),
+                    "imposta": str(segno * q2(g["imposta"]))})
+    return out, False
+
+
+def formato_aliquota(a):
+    a = Decimal(str(a))
+    return str(a.quantize(Decimal(1))) if a == a.to_integral() else str(a.normalize()).replace(".", ",")
+
+
+@app.route("/riepilogo-iva")
+def riepilogo_iva():
+    periodi = periodi_iva()
+    try:
+        dal = date.fromisoformat(request.args.get("dal", ""))
+        al = date.fromisoformat(request.args.get("al", ""))
+    except ValueError:
+        _, dal, al = periodi[0]                           # predefinito: il mese scorso
+    if al < dal:
+        dal, al = al, dal
+    docs = [d for d in db.documenti(None, "")
+            if d["tipo"] in ("TD01", "TD04") and d["stato"] in STATI_EMESSI
+            and dal.isoformat() <= (d["data"] or "") <= al.isoformat()]
+    docs.sort(key=lambda d: (d["data"], d["anno"], d["numero"]))
+    righe, somme, stimati = [], {}, 0
+    for d in docs:
+        gruppi, stimato = gruppi_iva(d)
+        stimati += stimato
+        imp = sum(Decimal(g["imponibile"]) for g in gruppi)
+        iva = sum(Decimal(g["imposta"]) for g in gruppi)
+        righe.append({"doc": d, "gruppi": gruppi, "imponibile": imp, "iva": iva, "totale": imp + iva,
+                      "stimato": stimato, "codici": ", ".join(g["chiave"].split(" – ")[0] for g in gruppi)})
+        for g in gruppi:
+            s = somme.setdefault(g["chiave"], {"imponibile": Decimal(0), "imposta": Decimal(0)})
+            s["imponibile"] += Decimal(g["imponibile"])
+            s["imposta"] += Decimal(g["imposta"])
+    totale = {"imponibile": sum((r["imponibile"] for r in righe), Decimal(0)),
+              "iva": sum((r["iva"] for r in righe), Decimal(0))}
+    totale["totale"] = totale["imponibile"] + totale["iva"]
+    return render_template("riepilogo_iva.html", sezione="riepilogo_iva", righe=righe, somme=somme, totale=totale,
+                           dal=dal, al=al, periodi=periodi, stimati=stimati)
+
 
 if __name__ == "__main__":
     main()

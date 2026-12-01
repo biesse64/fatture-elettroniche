@@ -321,3 +321,10 @@ form.incasso .btn { margin-top: .5rem; }
 .testo-ricco ul, td .elenco-voce { margin: .2rem 0 .2rem 1.1rem; padding: 0; }
 .elenco-voce li { margin: 0; }
 .aiuto-ricco { display: block; margin-top: .25rem; font-size: .82rem; color: var(--tenue); font-weight: normal; }
+
+/* riepilogo IVA */
+.periodo-iva label { display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.periodo-iva input { width: auto; }
+.riepilogo-iva { max-width: 44rem; margin: 0 0 1.4rem; }
+.somme-iva tfoot th { border-top: 2px solid var(--linea); padding-top: .5rem; }
+.sotto-in-riga { color: var(--tenue); font-size: .85rem; font-weight: normal; }

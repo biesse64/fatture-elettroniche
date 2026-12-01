@@ -17,6 +17,7 @@
     {% set sezione = request.endpoint or '' %}
     <a href="{{ url_for('documenti') }}" {% if sezione in ('documenti', 'documento', 'documento_nuovo') %}aria-current="page"{% endif %}>Documenti</a>
     <a href="{{ url_for('clienti') }}" {% if sezione.startswith('client') %}aria-current="page"{% endif %}>Clienti</a>
+    {% if CON_IVA %}<a href="{{ url_for('riepilogo_iva') }}" {% if sezione == 'riepilogo_iva' %}aria-current="page"{% endif %}>Riepilogo IVA</a>{% endif %}
     <a href="{{ url_for('impostazioni') }}" {% if sezione == 'impostazioni' %}aria-current="page"{% endif %}>Impostazioni</a>
     <form method="post" action="{{ url_for('chiudi_programma') }}" class="nav-chiudi"
           onsubmit="return confirm('Chiudere il programma? Si riapre con l\'icona nel Dock.')">
