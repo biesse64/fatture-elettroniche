@@ -1,5 +1,13 @@
 # Modifiche
 
+## 1.4 — 12 dicembre 2026
+
+- Nuova pagina «Home», che si apre all'avvio: riquadri con da inviare, in attesa di esito SDI, da
+  incassare, avvisi aperti e fatturato dell'anno (ciascuno porta alla vista di Documenti), ultimi documenti.
+- Note e appunti: data, cliente, oggetto e testo, tutti facoltativi tranne almeno uno tra oggetto e testo.
+  Si segnano come fatte (nascoste, si possono rivedere e riaprire), si modificano e si eliminano.
+  Le note di un cliente compaiono anche nella sua scheda. Nuova tabella `note` nell'archivio, creata da sola.
+
 ## 1.3 — 1 dicembre 2026
 
 - Nuova pagina «Riepilogo IVA» (Consept e Ing; non per il forfettario): fatture e note di credito

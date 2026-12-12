@@ -302,9 +302,6 @@ def apri_nel_finder(percorso):
 
 
 # ---------------------------------------------------------------- documenti
-@app.route("/")
-def home():
-    return redirect(url_for("documenti"))
 
 
 GIORNI_INVIO = 12        # fattura immediata: trasmissione entro 12 giorni dalla data
@@ -1011,7 +1008,8 @@ def cliente(cid=None):
         return redirect(url_for("clienti"))
     vuoto = {k: "" for k in db.CAMPI_CLIENTE} | {"nazione": "IT", "ritenuta": 1}
     return render_template("cliente.html", c=c or vuoto, cid=cid, errori=[],
-                           n_doc=db.documenti_cliente(cid) if cid else 0)
+                           n_doc=db.documenti_cliente(cid) if cid else 0,
+                           note_cliente=db.note(True, cid) if cid else [])
 
 
 @app.route("/clienti/<int:cid>/elimina", methods=["POST"])
@@ -1241,6 +1239,69 @@ def riepilogo_iva():
     return render_template("riepilogo_iva.html", sezione="riepilogo_iva", righe=righe, somme=somme, totale=totale,
                            dal=dal, al=al, periodi=periodi, stimati=stimati)
 
+
+
+# ---------------------------------------------------------------- home e note
+@app.route("/")
+def home():
+    """Pagina iniziale: situazione in breve e note/appunti."""
+    tutti = db.documenti(None, "")
+    avvisi = [d for d in tutti if d["tipo"] == "AVV"]
+    tutti = [d for d in tutti if d["tipo"] != "AVV"]
+    invio, incasso = da_inviare(tutti), da_incassare(tutti)
+    anno = date.today().year
+    dell_anno = [d for d in tutti if d["anno"] == anno]
+    ultime = sorted((d for d in tutti if d["stato"] != "bozza"),
+                    key=lambda d: (d["data"] or "", d["anno"], d["numero"]), reverse=True)[:6]
+    tutte = request.args.get("tutte") == "1"
+    modifica = db.nota(request.args.get("nota", type=int)) if request.args.get("nota") else None
+    return render_template(
+        "home.html", sezione="home", invio=invio, urgenti=sum(1 for x in invio if x["giorni"] <= 3),
+        incasso=incasso, totale_incasso=sum((x["residuo"] for x in incasso), Decimal(0)),
+        avvisi_aperti=sum(1 for a in avvisi if a["stato"] == "bozza"),
+        in_attesa=sum(1 for d in tutti if d["stato"] == "inviata" and not d["storico"]),
+        somme=totali_anno(dell_anno), anno=anno, ultime=ultime, note=db.note(tutte), tutte=tutte,
+        fatte=sum(1 for n in db.note(True) if n["fatta"]), modifica=modifica,
+        clienti=db.clienti(), oggi=date.today().isoformat(),
+        cliente_scelto=request.args.get("cliente", type=int))
+
+
+def ritorno_note():
+    r = request.form.get("ritorno", "")
+    return r if r.startswith("/") and not r.startswith("//") else url_for("home")
+
+
+@app.route("/note", methods=["POST"])
+@app.route("/note/<int:nid>", methods=["POST"])
+def salva_nota(nid=None):
+    dati = {k: request.form.get(k, "").strip() for k in db.CAMPI_NOTA}
+    dati["cliente_id"] = request.form.get("cliente_id", type=int)
+    if dati["data"]:
+        try:
+            date.fromisoformat(dati["data"])
+        except ValueError:
+            dati["data"] = ""
+    if not (dati["oggetto"] or dati["testo"]):
+        flash("Scrivi almeno l'oggetto o il testo della nota.", "errore")
+        return redirect(ritorno_note())
+    db.salva_nota(dati, nid)
+    flash("Nota salvata." if nid else "Nota aggiunta.", "ok")
+    return redirect(ritorno_note())
+
+
+@app.route("/note/<int:nid>/fatta", methods=["POST"])
+def nota_fatta(nid):
+    fatta = request.form.get("fatta") == "1"
+    db.segna_nota(nid, fatta)
+    flash("Nota segnata come fatta." if fatta else "Nota riaperta.", "ok")
+    return redirect(ritorno_note())
+
+
+@app.route("/note/<int:nid>/elimina", methods=["POST"])
+def elimina_nota(nid):
+    db.elimina_nota(nid)
+    flash("Nota eliminata.", "ok")
+    return redirect(ritorno_note())
 
 if __name__ == "__main__":
     main()

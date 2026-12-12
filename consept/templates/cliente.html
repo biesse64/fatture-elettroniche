@@ -29,4 +29,20 @@
 <form id="form-elimina" method="post" action="{{ url_for('elimina_cliente', cid=cid) }}"
       onsubmit="return confirm('Eliminare questo cliente?')"></form>
 {% endif %}
+{% if cid %}
+<section class="note-cliente" aria-labelledby="titolo-note-cliente">
+  <div class="titolo-sezione"><h2 id="titolo-note-cliente">Note su questo cliente</h2>
+    <a href="{{ url_for('home', cliente=cid) }}#titolo-note">Nuova nota</a></div>
+  {% for n in note_cliente %}
+  <article class="nota {% if n.fatta %}fatta{% endif %}">
+    <div class="nota-testa"><span class="nota-data">{{ n.data | data_it if n.data else 'senza data' }}</span>{% if n.fatta %}<span>fatta</span>{% endif %}</div>
+    {% if n.oggetto %}<h3>{{ n.oggetto }}</h3>{% endif %}
+    {% if n.testo %}<p class="nota-testo">{{ n.testo }}</p>{% endif %}
+    <div class="nota-azioni"><a class="btn piccolo" href="{{ url_for('home', nota=n.id, tutte='1') }}#titolo-note">Modifica</a></div>
+  </article>
+  {% else %}
+  <p class="aiuto">Nessuna nota. Le note si scrivono nella pagina Home.</p>
+  {% endfor %}
+</section>
+{% endif %}
 {% endblock %}

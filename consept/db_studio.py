@@ -65,6 +65,16 @@ CREATE TABLE IF NOT EXISTS righe (
     codice_iva TEXT DEFAULT ''                 -- vuoto = predefinito del cliente
 );
 CREATE TABLE IF NOT EXISTS impostazioni (chiave TEXT PRIMARY KEY, valore TEXT);
+CREATE TABLE IF NOT EXISTS note (                -- appunti della pagina Home, anche legati a un cliente
+    id INTEGER PRIMARY KEY,
+    data TEXT DEFAULT '',
+    cliente_id INTEGER REFERENCES clienti(id) ON DELETE SET NULL,
+    oggetto TEXT DEFAULT '',
+    testo TEXT DEFAULT '',
+    fatta INTEGER DEFAULT 0,
+    fatta_il TEXT DEFAULT '',
+    creata_il TEXT DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS incassi (             -- pagamenti ricevuti: anche parziali (acconti)
     id INTEGER PRIMARY KEY,
     documento_id INTEGER NOT NULL REFERENCES documenti(id) ON DELETE CASCADE,
@@ -546,3 +556,50 @@ def aggiorna_documento(did, **campi):
 def elimina_documento(did):
     with conn() as c:
         c.execute("DELETE FROM documenti WHERE id = ? AND stato = 'bozza'", (did,))
+
+
+# ---------------------------------------------------------------- note e appunti (pagina Home)
+CAMPI_NOTA = ["data", "cliente_id", "oggetto", "testo"]
+
+
+def note(tutte=False, cliente_id=None):
+    """Note da fare (prima le piu' vecchie), oppure anche quelle fatte; facoltativo il filtro per cliente."""
+    q = ("SELECT n.*, c.denominazione AS cliente FROM note n LEFT JOIN clienti c ON c.id = n.cliente_id "
+         "WHERE 1=1")
+    par = []
+    if not tutte:
+        q += " AND n.fatta = 0"
+    if cliente_id:
+        q += " AND n.cliente_id = ?"
+        par.append(cliente_id)
+    q += " ORDER BY n.fatta, CASE WHEN n.data = '' THEN 1 ELSE 0 END, n.data, n.id"
+    with conn() as c:
+        return c.execute(q, par).fetchall()
+
+
+def nota(nid):
+    with conn() as c:
+        return c.execute("SELECT n.*, c.denominazione AS cliente FROM note n "
+                         "LEFT JOIN clienti c ON c.id = n.cliente_id WHERE n.id = ?", (nid,)).fetchone()
+
+
+def salva_nota(dati, nid=None):
+    valori = [dati.get(k) or (None if k == "cliente_id" else "") for k in CAMPI_NOTA]
+    with conn() as c:
+        if nid:
+            c.execute(f"UPDATE note SET {', '.join(k + ' = ?' for k in CAMPI_NOTA)} WHERE id = ?", valori + [nid])
+            return nid
+        cur = c.execute(f"INSERT INTO note ({', '.join(CAMPI_NOTA)}, creata_il) VALUES (?, ?, ?, ?, ?)",
+                        valori + [adesso()])
+        return cur.lastrowid
+
+
+def segna_nota(nid, fatta):
+    with conn() as c:
+        c.execute("UPDATE note SET fatta = ?, fatta_il = ? WHERE id = ?",
+                  (1 if fatta else 0, adesso() if fatta else "", nid))
+
+
+def elimina_nota(nid):
+    with conn() as c:
+        c.execute("DELETE FROM note WHERE id = ?", (nid,))

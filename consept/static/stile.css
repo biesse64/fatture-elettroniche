@@ -384,3 +384,36 @@ form.incasso .btn { margin-top: .5rem; }
 .riepilogo-iva { max-width: 44rem; margin: 0 0 1.4rem; }
 .somme-iva tfoot th { border-top: 2px solid var(--linea); padding-top: .5rem; }
 .sotto-in-riga { color: var(--tenue); font-size: .85rem; font-weight: normal; }
+
+/* home: situazione in breve e note */
+.riquadri { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: .8rem; margin: 0 0 1.6rem; }
+.riquadro { display: flex; flex-direction: column; gap: .15rem; padding: .9rem 1rem; background: var(--carta);
+  border: 1px solid var(--linea); border-radius: 8px; color: var(--inchiostro); text-decoration: none; }
+.riquadro:hover { border-color: #AEB3BD; }
+.riquadro span { color: var(--tenue); font-size: .88rem; }
+.riquadro strong { font-family: var(--serif); font-size: 1.55rem; font-weight: 600; }
+.riquadro small { color: var(--tenue); font-size: .82rem; }
+.riquadro.attenzione { border-color: #D9A441; background: #FDF6E7; }
+.home-colonne { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+@media (max-width: 900px) { .home-colonne { grid-template-columns: 1fr; } }
+.titolo-sezione { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0 0 .6rem; }
+.titolo-sezione h2 { margin: 0; font-family: var(--serif); font-size: 1.3rem; }
+.titolo-sezione a { font-size: .9rem; }
+.nota-modulo { background: var(--carta); border: 1px solid var(--linea); border-radius: 8px; padding: .9rem 1rem; margin: 0 0 1rem; }
+.nota-modulo label { display: flex; flex-direction: column; gap: .2rem; font-size: .88rem; color: var(--tenue); }
+.nota-modulo input, .nota-modulo select, .nota-modulo textarea { color: var(--inchiostro); font-size: 1rem; }
+.nota-campi { display: grid; grid-template-columns: 10rem 14rem 1fr; gap: .6rem; margin-bottom: .6rem; }
+@media (max-width: 700px) { .nota-campi { grid-template-columns: 1fr; } }
+.nota-modulo textarea { width: 100%; resize: vertical; }
+.nota-modulo .azioni { display: flex; gap: .5rem; margin-top: .6rem; }
+.nota { background: var(--carta); border: 1px solid var(--linea); border-left: 4px solid #D9A441; border-radius: 6px;
+  padding: .7rem 1rem; margin: 0 0 .6rem; }
+.nota.fatta { border-left-color: var(--linea); opacity: .65; }
+.nota.fatta h3 { text-decoration: line-through; }
+.nota-testa { display: flex; gap: .8rem; font-size: .85rem; color: var(--tenue); }
+.nota-cliente { font-weight: 600; }
+.nota h3 { margin: .25rem 0 .1rem; font-size: 1.02rem; }
+.nota-testo { margin: .2rem 0 0; white-space: pre-wrap; }
+.nota-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .55rem; }
+.nota-azioni form { margin: 0; }
+.note-cliente { margin-top: 1.8rem; max-width: 52rem; }

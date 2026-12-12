@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block titolo %}Home{% endblock %}
+{% macro modulo_nota(n, azione, testo_pulsante) %}
+<form method="post" action="{{ azione }}" class="nota-modulo">
+  <input type="hidden" name="ritorno" value="{{ url_for('home', tutte='1' if tutte else None) }}">
+  <div class="nota-campi">
+    <label>Data <input type="date" name="data" value="{{ n.data if n else oggi }}"></label>
+    <label>Cliente
+      <select name="cliente_id">
+        <option value="">—</option>
+        {% for c in clienti %}<option value="{{ c.id }}" {% if (n and n.cliente_id == c.id) or (not n and cliente_scelto == c.id) %}selected{% endif %}>{{ c.denominazione }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="largo">Oggetto <input name="oggetto" value="{{ n.oggetto if n else '' }}" maxlength="200" placeholder="es. Belvest: fatturare nov+dic a gennaio"></label>
+  </div>
+  <label class="largo">Testo <textarea name="testo" rows="{{ 4 if n else 2 }}" placeholder="facoltativo">{{ n.testo if n else '' }}</textarea></label>
+  <div class="azioni">
+    <button class="btn primario">{{ testo_pulsante }}</button>
+    {% if n %}<a class="btn" href="{{ url_for('home', tutte='1' if tutte else None) }}">Annulla</a>{% endif %}
+  </div>
+</form>
+{% endmacro %}
+{% block contenuto %}
+<div class="intestazione-pagina">
+  <h1>In sintesi</h1>
+  <p class="aiuto">{{ oggi | data_it }}</p>
+</div>
+
+<section class="riquadri" aria-label="Situazione">
+  <a class="riquadro {% if urgenti %}attenzione{% endif %}" href="{{ url_for('documenti', vista='invio') }}">
+    <span>Da inviare</span><strong>{{ invio | length }}</strong>
+    <small>{% if urgenti %}{{ urgenti }} entro 3 giorni dalla scadenza{% elif invio %}bozze e fatture pronte{% else %}niente in sospeso{% endif %}</small>
+  </a>
+  <a class="riquadro" href="{{ url_for('documenti', vista='sdi') }}">
+    <span>In attesa di esito SDI</span><strong>{{ in_attesa }}</strong>
+    <small>{{ 'premi «Aggiorna esiti SDI» in Documenti' if in_attesa else 'tutti gli esiti arrivati' }}</small>
+  </a>
+  <a class="riquadro" href="{{ url_for('documenti', vista='incassare') }}">
+    <span>Da incassare</span><strong>{{ (totale_incasso | euro) or '€ 0,00' }}</strong>
+    <small>{{ incasso | length }} {{ 'fattura' if incasso | length == 1 else 'fatture' }}</small>
+  </a>
+  <a class="riquadro" href="{{ url_for('documenti', vista='avvisi') }}">
+    <span>Avvisi di fattura aperti</span><strong>{{ avvisi_aperti }}</strong>
+    <small>da trasformare in fattura</small>
+  </a>
+  <a class="riquadro" href="{{ url_for('documenti', anno=anno) }}">
+    <span>Fatturato {{ anno }}</span><strong>{{ (somme.totale | euro) or '€ 0,00' }}</strong>
+    <small>{{ somme.fatture }} {{ 'fattura' if somme.fatture == 1 else 'fatture' }}{% if somme.note %}, {{ somme.note }} {{ 'nota' if somme.note == 1 else 'note' }} di credito{% endif %}</small>
+  </a>
+</section>
+
+<div class="home-colonne">
+  <section class="note" aria-labelledby="titolo-note">
+    <div class="titolo-sezione">
+      <h2 id="titolo-note">Note e appunti</h2>
+      {% if fatte %}<a href="{{ url_for('home', tutte=None if tutte else '1') }}">{{ 'Nascondi le fatte' if tutte else 'Mostra anche le fatte (' ~ fatte ~ ')' }}</a>{% endif %}
+    </div>
+
+    {% if not modifica %}{{ modulo_nota(None, url_for('salva_nota'), 'Aggiungi nota') }}{% endif %}
+
+    {% for n in note %}
+    {% if modifica and modifica.id == n.id %}
+      {{ modulo_nota(n, url_for('salva_nota', nid=n.id), 'Salva') }}
+    {% else %}
+    <article class="nota {% if n.fatta %}fatta{% endif %}">
+      <div class="nota-testa">
+        <span class="nota-data">{{ n.data | data_it if n.data else 'senza data' }}</span>
+        {% if n.cliente %}<a class="nota-cliente" href="{{ url_for('cliente', cid=n.cliente_id) }}">{{ n.cliente }}</a>{% endif %}
+      </div>
+      {% if n.oggetto %}<h3>{{ n.oggetto }}</h3>{% endif %}
+      {% if n.testo %}<p class="nota-testo">{{ n.testo }}</p>{% endif %}
+      <div class="nota-azioni">
+        <form method="post" action="{{ url_for('nota_fatta', nid=n.id) }}">
+          <input type="hidden" name="ritorno" value="{{ url_for('home', tutte='1' if tutte else None) }}">
+          <input type="hidden" name="fatta" value="{{ 0 if n.fatta else 1 }}">
+          <button class="btn piccolo">{{ 'Riapri' if n.fatta else 'Fatta' }}</button>
+        </form>
+        <a class="btn piccolo" href="{{ url_for('home', nota=n.id, tutte='1' if tutte else None) }}#titolo-note">Modifica</a>
+        <form method="post" action="{{ url_for('elimina_nota', nid=n.id) }}" onsubmit="return confirm('Eliminare questa nota?')">
+          <input type="hidden" name="ritorno" value="{{ url_for('home', tutte='1' if tutte else None) }}">
+          <button class="btn piccolo pericolo">Elimina</button>
+        </form>
+        {% if n.fatta %}<span class="aiuto">fatta il {{ n.fatta_il[:10] | data_it }}</span>{% endif %}
+      </div>
+    </article>
+    {% endif %}
+    {% else %}
+    <p class="aiuto">Nessuna nota aperta. Usale per ricordarti, per esempio, le fatture da rinviare o le attività da fatturare.</p>
+    {% endfor %}
+  </section>
+
+  <section class="ultime" aria-labelledby="titolo-ultime">
+    <div class="titolo-sezione"><h2 id="titolo-ultime">Ultimi documenti</h2><a href="{{ url_for('documenti') }}">Tutti</a></div>
+    <table class="elenco">
+      <tbody>
+      {% for d in ultime %}
+        <tr>
+          <td class="num"><a href="{{ url_for('documento', did=d.id) }}">{{ 'NC ' if d.tipo == 'TD04' }}{{ numero_breve(d) }}/{{ d.anno }}</a></td>
+          <td>{{ d.data | data_it }}<br><span class="sotto-in-riga">{{ d.cliente }}</span></td>
+          <td class="num">{{ d.totale | euro }}</td>
+        </tr>
+      {% else %}
+        <tr><td class="aiuto">Nessun documento emesso.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}
