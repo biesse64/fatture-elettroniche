@@ -55,6 +55,8 @@
          «Pagato: crea la fattura»: nasce la fattura con il primo numero disponibile, già saldata.</p>{% endif %}
       <div class="griglia">
         <label>Numero {% if not av %}<small>oppure 24/A tra due già usati</small>{% endif %}
+          <input type="hidden" name="numero_proposto" value="{{ doc.numero }}{% if doc.suffisso and doc.tipo != 'AVV' %}/{{ doc.suffisso }}{% endif %}">
+          <input type="hidden" name="anno_proposto" value="{{ doc.anno }}">
           <input name="numero" value="{{ doc.numero }}{% if doc.suffisso and doc.tipo != 'AVV' %}/{{ doc.suffisso }}{% endif %}" class="corto"
                  title="Di solito il numero proposto. Per un numero aggiunto tra due già usati: 24/A, 24/B, 24 bis">
         </label>

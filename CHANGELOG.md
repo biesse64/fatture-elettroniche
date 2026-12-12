@@ -1,5 +1,12 @@
 # Modifiche
 
+## 1.5 — 12 dicembre 2026
+
+- Bozze con data in un altro anno (es. fatture di gennaio 2027 preparate a dicembre): cambiando la data,
+  il numero proposto passa a quello del nuovo anno (1/2027…). Un numero scritto a mano resta com'è.
+- Una fattura con data futura non si genera: lo SDI scarta le fatture con data successiva all'invio.
+  Resta in bozza fino a quel giorno, con un messaggio che lo spiega.
+
 ## 1.4 — 12 dicembre 2026
 
 - Nuova pagina «Home», che si apre all'avvio: riquadri con da inviare, in attesa di esito SDI, da

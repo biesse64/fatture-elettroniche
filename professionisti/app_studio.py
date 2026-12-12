@@ -208,6 +208,9 @@ def leggi_form(form):
     anno = int(data[:4])
     tipo = form.get("tipo") if form.get("tipo") in ("TD04", "AVV") else "TD01"
     numero, suffisso = leggi_numero(form.get("numero"))
+    if ((form.get("numero") or "").strip() == (form.get("numero_proposto") or "").strip()
+            and form.get("anno_proposto", "").isdigit() and int(form.get("anno_proposto")) != anno):
+        numero, suffisso = "", ""                # cambiata la data in un altro anno: numero di quell'anno
     if numero is None:
         errori.append("Il numero si scrive come 54, oppure 54/A, 54/B, 54 bis per un numero aggiunto tra due già usati.")
         numero, suffisso = "", ""
@@ -662,6 +665,10 @@ def documento(did):
 def genera(did):
     doc, righe = db.documento(did)
     cli = db.cliente(doc["cliente_id"]) if doc["cliente_id"] else None
+    if (doc["data"] or "") > date.today().isoformat():
+        flash(f"La data del documento è il {data_it(doc['data'])}: lo SDI scarta le fatture con una data successiva "
+              "al giorno di invio. Resta in bozza: generala e inviala da quel giorno.", "errore")
+        return redirect(url_for("documento", did=did))
     errori = controlla_per_generare(doc, righe, cli)
     if errori:
         for e in errori:
