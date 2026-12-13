@@ -353,7 +353,6 @@ form.incasso .btn { margin-top: .5rem; }
 .nota { background: var(--carta); border: 1px solid var(--linea); border-left: 4px solid #D9A441; border-radius: 6px;
   padding: .7rem 1rem; margin: 0 0 .6rem; }
 .nota.fatta { border-left-color: var(--linea); opacity: .65; }
-.nota.fatta h3 { text-decoration: line-through; }
 .nota-testa { display: flex; gap: .8rem; font-size: .85rem; color: var(--tenue); }
 .nota-cliente { font-weight: 600; }
 .nota h3 { margin: .25rem 0 .1rem; font-size: 1.02rem; }

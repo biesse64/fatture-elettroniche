@@ -1,5 +1,10 @@
 # Modifiche
 
+## 1.5.1 — 13 dicembre 2026
+
+- Note fatte: tolta la riga sull'oggetto, che compariva solo sulle note con oggetto e sembrava una
+  cancellazione. Tutte le note fatte appaiono ora uguali: in grigio, con «fatta il …».
+
 ## 1.5 — 12 dicembre 2026
 
 - Bozze con data in un altro anno (es. fatture di gennaio 2027 preparate a dicembre): cambiando la data,
