@@ -158,7 +158,7 @@ def crea_pdf(percorso, f, tot, studio, privato):
         tr = Table(riep, colWidths=[W * 0.22, W * 0.15, W * 0.13])
     else:
         riep = [[P("Riepilogo", "lbl"), P("Importo", "lbldx")],
-                [P(f"{C.RIF_FORFETTARIO} - non soggetto IVA"), P(euro(tot["onorari"] + tot["bollo"] + tot["cassa"]), "dx")]]
+                [P(f"{riferimenti_iva.per_data(C.RIF_FORFETTARIO, f['data'])} - non soggetto IVA"), P(euro(tot["onorari"] + tot["bollo"] + tot["cassa"]), "dx")]]
         if tot["anticipazioni"]:
             riep.append([P(f"{C.ANTICIPAZIONI['etichetta']} - "
                            f"{riferimenti_iva.per_data(C.ANTICIPAZIONI['rif_norm'], f['data'])}"),
@@ -197,7 +197,8 @@ def crea_pdf(percorso, f, tot, studio, privato):
     el += [KeepTogether(t), Spacer(1, 5 * mm)]
 
     # --- pagamento, riferimento, note
-    blocco = [P(C.TESTO_RITENUTA, "b"), Spacer(1, 3 * mm)] if C.TESTO_RITENUTA else []
+    blocco = ([P(riferimenti_iva.per_data(C.TESTO_RITENUTA, f["data"]), "b"), Spacer(1, 3 * mm)]
+              if C.TESTO_RITENUTA else [])
     if f["tipo"] == "TD04":
         rif = "; ".join(f"n. {i}" + (f" del {data_it(d)}" if d else "") for i, d in f["fatture_collegate"])
         blocco += [P("RIFERIMENTO", "lbl"), P(f"Nota di credito a storno, totale o parziale, della fattura {rif}."),

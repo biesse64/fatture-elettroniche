@@ -1,5 +1,15 @@
 # Modifiche
 
+## 1.6 — 14 dicembre 2026
+
+Regime forfettario dal 2027 (D.Lgs. 19 giugno 2026, n. 117, artt. 232-243, che abroga i commi 54-89
+dell'art. 1 L. 190/2014). Per i documenti datati dal 01/01/2027:
+- riferimento delle righe N2.2 (XML e PDF): «Art. 234 c. 1 lett. a) D.Lgs. 117/2026 Reg. forfettario»
+  al posto di «Art.1 c.54-89 L.190/2014 Reg. forfettario»;
+- frase sulla ritenuta nel PDF: «… ai sensi dell'art. 235, comma 4, del D.Lgs. 117/2026».
+Natura N2.2, regime RF19 e bollo invariati, come nelle specifiche tecniche 1.10 dell'Agenzia.
+Correzione della 1.2, che lasciava il riferimento alla L. 190/2014 anche per il 2027.
+
 ## 1.5.1 — 13 dicembre 2026
 
 - Note fatte: tolta la riga sull'oggetto, che compariva solo sulle note con oggetto e sembrava una

@@ -13,12 +13,17 @@ Corrispondenze usate dal programma (verificate sul testo del D.Lgs. 10/2026):
     art. 15 DPR 633/72              (anticipazioni escluse)        -> art. 29 c. 1 lett. c) D.Lgs. 10/2026
 Gli altri riferimenti al DPR 633/72 non vengono convertiti: per le fatture dal 2027 il programma chiede
 di scriverli (pagina Codici IVA di Consept) invece di indovinare commi non verificati.
-Il regime forfettario resta all'art. 1 c. 54-89 L. 190/2014, a cui rinvia l'art. 157 del Testo unico.
+Regime forfettario: dal 2027 i commi 54-89 dell'art. 1 L. 190/2014 sono abrogati e la disciplina passa agli
+artt. 232-243 del Testo unico delle imposte sui redditi (D.Lgs. 19 giugno 2026, n. 117):
+    art. 1 c. 54-89 L. 190/2014 (niente IVA, ex c. 58)            -> art. 234 c. 1 lett. a) D.Lgs. 117/2026
+    art. 1 c. 67 L. 190/2014 (niente ritenuta d'acconto)          -> art. 235, comma 4, D.Lgs. 117/2026
+Natura N2.2, regime RF19 e bollo restano invariati (specifiche tecniche 1.10 dell'Agenzia).
 """
 import re
 
 DAL = "2027-01-01"
 TU = "D.Lgs. 10/2026"
+TUIR = "D.Lgs. 117/2026"                 # Testo unico delle imposte sui redditi
 _DPR = r"(?:del\s+)?D\.?\s*P\.?\s*R\.?\s*(?:n\.?\s*)?633(?:/(?:19)?72)?"
 
 SOSTITUZIONI = [
@@ -30,14 +35,25 @@ SOSTITUZIONI = [
      f"art. 17 {TU}"),
     (re.compile(r"art\.?\s*15\s*(?:,?\s*(?:c\.?|comma)\s*1\s*,?\s*n\.?\s*3)?\s*,?\s*" + _DPR, re.I),
      f"art. 29 c. 1 lett. c) {TU}"),
+    # regime forfettario: dal 2027 nel Testo unico delle imposte sui redditi (D.Lgs. 117/2026, artt. 232-243)
+    (re.compile(r"art\.?\s*1\s*,?\s*c(?:ommi|\.)?\s*54\s*[-–]\s*89\s*,?\s*(?:della\s+)?L(?:egge|\.)?\s*"
+                r"(?:n\.?\s*)?190(?:/2014|\s+del\s+23/12/2014)?", re.I),
+     f"Art. 234 c. 1 lett. a) {TUIR}"),
+    (re.compile(r"(della\s+)?legge\s*(?:n\.?\s*)?190\s*(?:/2014|del\s*23/12/2014)?\s*,?\s*art\.?\s*1\s*,?\s*"
+                r"c(?:omma|\.)\s*67", re.I),
+     lambda m: ("dell'" if m.group(1) else "") + f"art. 235, comma 4, del {TUIR}"),
+    (re.compile(r"(della\s+)?art\.?\s*1\s*,?\s*c(?:omma|\.)\s*67\s*,?\s*(?:della\s+)?L(?:egge|\.)?\s*"
+                r"(?:n\.?\s*)?190(?:/2014)?", re.I),
+     lambda m: ("dell'" if m.group(1) else "") + f"art. 235, comma 4, del {TUIR}"),
 ]
 
 
-VECCHIE_NORME = re.compile(r"D\.?\s*P\.?\s*R\.?\s*(?:n\.?\s*)?633|D\.?\s*L\.?\s*(?:n\.?\s*)?(?:331|41)/(?:19)?9[35]", re.I)
+VECCHIE_NORME = re.compile(r"D\.?\s*P\.?\s*R\.?\s*(?:n\.?\s*)?633|D\.?\s*L\.?\s*(?:n\.?\s*)?(?:331|41)/(?:19)?9[35]"
+                           r"|L(?:egge|\.)?\s*(?:n\.?\s*)?190(?:/2014|\s+del\s+23/12/2014)", re.I)
 
 
 def da_aggiornare(testo):
-    """True se il testo cita ancora DPR 633/72, DL 331/93 o DL 41/95, che dal 2027 non si citano più."""
+    """True se il testo cita ancora DPR 633/72, DL 331/93, DL 41/95 o L. 190/2014, che dal 2027 non si citano più."""
     return bool(VECCHIE_NORME.search(str(testo or "")))
 
 

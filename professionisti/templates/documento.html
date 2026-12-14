@@ -96,7 +96,7 @@
          L'IVA non si sceglie: IVA {{ O.iva }}% e {{ C.CASSA.descrizione }} {{ C.CASSA.aliquota_perc }}% si calcolano da soli{% if O.ritenuta %},
          e la ritenuta d'acconto del {{ O.ritenuta }}% sugli onorari{% endif %}.
       {% else %}
-         L'IVA non si sceglie: gli onorari vanno in fattura come «{{ C.RIF_FORFETTARIO }}» e su di essi si calcola il contributo del {{ C.CASSA.aliquota_perc }}%.
+         L'IVA non si sceglie: gli onorari vanno in fattura come «{{ rif_iva(C.RIF_FORFETTARIO, doc.data) }}» e su di essi si calcola il contributo del {{ C.CASSA.aliquota_perc }}%.
       {% endif %}
       {% if O.qta %}<br>Per le ore: scrivi quantità e prezzo unitario, l'importo si calcola da solo. Altrimenti scrivi solo l'importo.{% endif %}</p>
       <table class="voci {{ 'con-qta' if O.qta }}" id="voci-onorario">
