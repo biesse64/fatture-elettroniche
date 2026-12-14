@@ -1,5 +1,13 @@
 # Modifiche
 
+## 1.7 — 14 dicembre 2026
+
+- Avvocato: dalle fatture datate 01/01/2027 le anticipazioni in nome e per conto del cliente (contributo
+  unificato, marche, notifiche, diritti di copia) passano da N2.2 «Fuori campo IVA» a N1 «Escluse ex
+  art. 29 c. 1 lett. c) D.Lgs. 10/2026» (ex art. 15 DPR 633/72). Restano fuori dalla Cassa e contano per
+  la soglia del bollo come prima. Fatture fino al 31/12/2026 invariate. Nuova voce di profilo
+  ANTICIPAZIONI_DAL_2027.
+
 ## 1.6 — 14 dicembre 2026
 
 Regime forfettario dal 2027 (D.Lgs. 19 giugno 2026, n. 117, artt. 232-243, che abroga i commi 54-89

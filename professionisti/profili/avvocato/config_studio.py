@@ -55,6 +55,9 @@ BOLLO = {"importo": "2.00", "soglia": "77.47", "descrizione": "bollo", "soggetto
 # Natura come in Easyfatt ("FC Fuori campo IVA" -> N2.2); in alternativa N1 "Escluso art. 15".
 ANTICIPAZIONI = {"natura": "N2.2", "rif_norm": "Fuori campo IVA",
                  "etichetta": "Anticipazioni spese escluse"}
+# Dalle fatture datate 1/1/2027: N1, spese anticipate in nome e per conto del cliente escluse dalla base
+# (art. 15 DPR 633/72, che il programma scrive come art. 29 c. 1 lett. c) D.Lgs. 10/2026).
+ANTICIPAZIONI_DAL_2027 = {"natura": "N1", "rif_norm": "Escluse ex art. 15 DPR 633/72"}
 ANTICIPAZIONI_TIPICHE = ["Contributo unificato", "Marca da bollo per iscrizione a ruolo",
                          "Spese di notifica", "Diritti di copia"]
 

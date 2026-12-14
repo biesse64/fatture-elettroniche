@@ -11,7 +11,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 import config_studio as C
-from calcoli_studio import euro
+from calcoli_studio import anticipazioni, euro
 from fatturapa_core import riepilogo
 import riferimenti_iva
 import testo_ricco
@@ -161,7 +161,7 @@ def crea_pdf(percorso, f, tot, studio, privato):
                 [P(f"{riferimenti_iva.per_data(C.RIF_FORFETTARIO, f['data'])} - non soggetto IVA"), P(euro(tot["onorari"] + tot["bollo"] + tot["cassa"]), "dx")]]
         if tot["anticipazioni"]:
             riep.append([P(f"{C.ANTICIPAZIONI['etichetta']} - "
-                           f"{riferimenti_iva.per_data(C.ANTICIPAZIONI['rif_norm'], f['data'])}"),
+                           f"{riferimenti_iva.per_data(anticipazioni(f['data'])['rif_norm'], f['data'])}"),
                          P(euro(tot["anticipazioni"]), "dx")])
         tr = Table(riep, colWidths=[W * 0.38, W * 0.14])
     tr.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), GRIGIO), ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINEA),

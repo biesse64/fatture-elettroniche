@@ -23,7 +23,7 @@ import config_studio as C
 import db_studio as db
 import pec_studio as pec
 from controlli_fiscali import controlla_cf, controlla_piva, pulisci_piva
-from calcoli_studio import euro, importo, modello_da_xml, modello_fattura, q2, scorporo, totali
+from calcoli_studio import anticipazioni, euro, importo, modello_da_xml, modello_fattura, q2, scorporo, totali
 from fatturapa_core import Errore, costruisci_xml, nome_file, riepilogo
 from pdf_studio import crea_pdf
 import riferimenti_iva
@@ -125,7 +125,7 @@ def codici_destinatario():
     return out
 
 
-app.jinja_env.globals.update(rif_iva=riferimenti_iva.per_data)
+app.jinja_env.globals.update(rif_iva=riferimenti_iva.per_data, anticipazioni=anticipazioni)
 app.jinja_env.globals.update(nome_documento=nome_documento, numero_breve=numero_breve,
                              codici_destinatario=codici_destinatario)
 

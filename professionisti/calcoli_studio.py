@@ -131,9 +131,19 @@ def rif_xml(rif):
     return rif
 
 
+def anticipazioni(data):
+    """Natura e riferimento delle anticipazioni per un documento con questa data: dal 2027 quelli di
+    ANTICIPAZIONI_DAL_2027 se il profilo li prevede (avvocato: N1 escluse ex art. 15 / art. 29 TU IVA)."""
+    nuove = getattr(C, "ANTICIPAZIONI_DAL_2027", None)
+    if nuove and riferimenti_iva.dal_2027(data):
+        return {**C.ANTICIPAZIONI, **nuove}
+    return C.ANTICIPAZIONI
+
+
 def modello_fattura(doc, righe_db, cli, studio, progressivo):
     """Documento dell'archivio -> dizionario per fatturapa_core.costruisci_xml."""
     righe = leggi_righe_db(righe_db)
+    ANT = anticipazioni(doc["data"])
     con_rit = applica_ritenuta(doc)
     tot = totali(righe, bool(doc["bollo"]), con_rit)
     linee = []
@@ -147,8 +157,8 @@ def modello_fattura(doc, righe_db, cli, studio, progressivo):
                       "um": r["um"] if con_qta else "", "prezzo": r["prezzo"] if con_qta else r["importo"],
                       "totale": r["importo"],
                       "aliquota": ZERO if anticip else ALIQ_IVA * 100,
-                      "natura": C.ANTICIPAZIONI["natura"] if anticip else NATURA_RIGHE,
-                      "rif_norm": C.ANTICIPAZIONI["rif_norm"] if anticip else RIF_RIGHE,
+                      "natura": ANT["natura"] if anticip else NATURA_RIGHE,
+                      "rif_norm": ANT["rif_norm"] if anticip else RIF_RIGHE,
                       "descrittiva": False, "tipo": r["tipo"],
                       "ritenuta": bool(RITENUTA) and con_rit and r["tipo"] == "onorario",
                       "tipo_cessione": "AC" if anticip else ""})
@@ -193,7 +203,7 @@ def modello_fattura(doc, righe_db, cli, studio, progressivo):
                   "rif_norm": RIF_RIGHE, "ritenuta": False} if tot["cassa"] else None,
         "bollo": {"attivo": bool(C.BOLLO), "soglia": C.BOLLO["soglia"] if C.BOLLO else "0",
                   "importo": C.BOLLO["importo"] if C.BOLLO else "0",
-                  "nature_soggette": sorted({n for n in (NATURA_RIGHE, C.ANTICIPAZIONI["natura"]) if n})},
+                  "nature_soggette": sorted({n for n in (NATURA_RIGHE, ANT["natura"]) if n})},
         "ritenuta": {"tipo": RITENUTA["tipo"], "aliquota": RITENUTA["aliquota_perc"], "importo": tot["ritenuta"],
                      "causale": RITENUTA.get("causale", "A")} if RITENUTA and tot["ritenuta"] else None,
         "intento": None,
