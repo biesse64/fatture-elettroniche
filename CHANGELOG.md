@@ -1,5 +1,11 @@
 # Modifiche
 
+## 1.7.1 — 14 dicembre 2026
+
+- Avvocato: le anticipazioni restano N2.2 «Fuori campo IVA» anche dal 2027. N1 (art. 15 / art. 29 TU IVA)
+  richiede spese documentate a nome del cliente, mentre lo studio paga il contributo unificato dal proprio
+  conto. La possibilità resta nel programma (ANTICIPAZIONI_DAL_2027 nel profilo), disattivata.
+
 ## 1.7 — 14 dicembre 2026
 
 - Avvocato: dalle fatture datate 01/01/2027 le anticipazioni in nome e per conto del cliente (contributo
