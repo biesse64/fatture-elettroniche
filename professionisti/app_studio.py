@@ -353,6 +353,10 @@ def da_incassare(elenco):
             out.append({"d": d, "residuo": residuo, "parziale": residuo != da_pagare(d), "incassato": incassi,
                         "giorni": (date.today() - date.fromisoformat(d["data"])).days, "scadenza": scad,
                         "scaduta": scad < date.today().isoformat()})
+    for x in out:                                  # quota IVA di quanto resta da incassare
+        dovuto = da_pagare(x["d"])
+        iva = iva_documento(x["d"])
+        x["iva"] = (iva * x["residuo"] / dovuto).quantize(Decimal("0.01")) if dovuto else Decimal(0)
     return sorted(out, key=lambda x: x["d"]["data"])
 
 
@@ -397,7 +401,16 @@ def da_inviare(elenco):
         segno = -1 if x["d"]["tipo"] == "TD04" else 1
         x["totale"] = segno * Decimal(x["d"]["totale"] or 0)
         x["netto"] = segno * da_pagare(x["d"])
+        x["iva"] = iva_documento(x["d"])
     return sorted(out, key=lambda x: x["limite"])
+
+
+def iva_documento(d):
+    """IVA del documento come nel suo riepilogo (note di credito col segno meno); 0 se non calcolabile."""
+    try:
+        return sum((Decimal(g["imposta"]) for g in gruppi_iva(d)[0]), Decimal(0))
+    except Exception:
+        return Decimal(0)
 
 
 VISTE = {"tutti": "Tutti", "invio": "Da inviare", "sdi": "Inviati allo SDI", "incassare": "Da incassare",

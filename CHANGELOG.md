@@ -1,5 +1,11 @@
 # Modifiche
 
+## 1.10 — 24 dicembre 2026
+
+- Da inviare e Da incassare: il totale dei documenti spuntati mostra anche «di cui IVA». In Da inviare è
+  l'IVA intera dei documenti; in Da incassare è la quota IVA di quanto resta da incassare (in proporzione,
+  se ci sono acconti o note di credito). Non compare quando l'IVA è zero (avvocato forfettario, esteri).
+
 ## 1.9 — 24 dicembre 2026
 
 - Da inviare (tutti e tre i programmi): totale dei documenti in elenco (per Ing anche il netto da incassare,

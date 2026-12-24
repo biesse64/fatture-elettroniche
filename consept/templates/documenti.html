@@ -72,7 +72,7 @@
   <thead><tr><th class="num"><label class="spunta" title="Seleziona tutti / nessuno"><input type="checkbox" class="scegli-tutte" aria-label="Seleziona tutti i documenti"></label>N.</th><th>Data</th><th>Cliente</th><th class="num">Totale</th><th>Stato</th><th>Inviare entro</th></tr></thead>
   <tbody>
   {% for x in invio %}{% set d = x.d %}
-    <tr class="{{ 'scaduta' if x.giorni < 0 else ('urgente' if x.giorni <= 3 else '') }}" data-id="{{ d.id }}" data-residuo="{{ x.netto }}">
+    <tr class="{{ 'scaduta' if x.giorni < 0 else ('urgente' if x.giorni <= 3 else '') }}" data-id="{{ d.id }}" data-residuo="{{ x.netto }}" data-iva="{{ x.iva }}">
       <td class="num"><label class="spunta"><input type="checkbox" class="scegli" aria-label="Seleziona il documento {{ numero_breve(d) }}/{{ d.anno }}"></label><a href="{{ url_for('documento', did=d.id) }}">{{ numero_breve(d) }}/{{ d.anno }}</a></td>
       <td>{{ d.data | data_it }}</td>
       <td><a class="riga-link" href="{{ url_for('documento', did=d.id) }}">{{ d.cliente or 'Cliente da scegliere' }}</a>
@@ -130,7 +130,7 @@
   <thead><tr><th class="num"><label class="spunta" title="Seleziona tutte / nessuna"><input type="checkbox" class="scegli-tutte" aria-label="Seleziona tutte le fatture"></label>N.</th><th>Data</th><th>Cliente</th><th class="num">Da incassare</th><th class="num">Giorni</th><th>Saldo ricevuto il</th></tr></thead>
   <tbody>
   {% for x in incasso %}{% set d = x.d %}
-    <tr data-id="{{ d.id }}" data-residuo="{{ x.residuo }}">
+    <tr data-id="{{ d.id }}" data-residuo="{{ x.residuo }}" data-iva="{{ x.iva }}">
       <td class="num"><label class="spunta"><input type="checkbox" class="scegli" aria-label="Seleziona la fattura {{ numero_breve(d) }}/{{ d.anno }}"></label><a href="{{ url_for('documento', did=d.id) }}">{{ numero_breve(d) }}/{{ d.anno }}</a></td>
       <td>{{ d.data | data_it }}</td>
       <td><a class="riga-link" href="{{ url_for('documento', did=d.id) }}">{{ d.cliente }}</a>

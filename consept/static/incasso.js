@@ -30,12 +30,12 @@
   }
 
   function aggiorna() {
-    let n = 0, tot = 0;
+    let n = 0, tot = 0, iva = 0;
     const scelte = new Set();
     righe.forEach(r => {
       const on = r.querySelector("input.scegli").checked;
       r.classList.toggle("scelta", on);
-      if (on) { n++; tot += centesimi(r.dataset.residuo); scelte.add(r.dataset.id); }
+      if (on) { n++; tot += centesimi(r.dataset.residuo); iva += centesimi(r.dataset.iva || 0); scelte.add(r.dataset.id); }
     });
     salva(scelte);
     if (tutte) {
@@ -47,6 +47,7 @@
       return;
     }
     riepilogo.innerHTML = (nome[0] === "fattura" ? "Selezionate" : "Selezionati") + ": <strong>" + euro(tot) + "</strong> su " + n + " " + (n === 1 ? nome[0] : nome[1]) +
+      (iva ? ", di cui IVA <strong>" + euro(iva) + "</strong>" : "") +
       ' <button type="button" id="togli-scelte">Togli la selezione</button>';
     document.getElementById("togli-scelte").addEventListener("click", () => {
       righe.forEach(r => { r.querySelector("input.scegli").checked = false; });
