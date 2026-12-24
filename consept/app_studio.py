@@ -1613,6 +1613,31 @@ def home():
         cliente_scelto=request.args.get("cliente", type=int))
 
 
+@app.route("/api/riepilogo")
+def api_riepilogo():
+    """Situazione in breve per il cruscotto (solo lettura, solo da questo Mac)."""
+    tutti = db.documenti(None, "")
+    avvisi = [d for d in tutti if d["tipo"] == "AVV"]
+    tutti = [d for d in tutti if d["tipo"] != "AVV"]
+    invio, incasso = da_inviare(tutti), da_incassare(tutti)
+    scadute = [x for x in incasso if x.get("scaduta")]
+    prima = min(invio, key=lambda x: x["giorni"]) if invio else None
+    return jsonify({
+        "nome": getattr(C, "NOME_APP", "Fatture"),
+        "da_inviare": len(invio), "bozze": sum(1 for x in invio if x["d"]["stato"] == "bozza"),
+        "urgenti": sum(1 for x in invio if x["giorni"] <= 3),
+        "prima_scadenza": prima["limite"].isoformat() if prima else None,
+        "giorni_prima_scadenza": prima["giorni"] if prima else None,
+        "totale_da_inviare": str(sum((x["totale"] for x in invio), Decimal(0))),
+        "da_incassare": len(incasso), "totale_da_incassare": str(sum((x["residuo"] for x in incasso), Decimal(0))),
+        "scadute": len(scadute), "totale_scaduto": str(sum((x["residuo"] for x in scadute), Decimal(0))),
+        "in_attesa_sdi": sum(1 for d in tutti if d["stato"] == "inviata" and not d["storico"]),
+        "avvisi_aperti": sum(1 for a in avvisi if a["stato"] == "bozza"),
+        "note_aperte": len(db.note(False)),
+        "note": [{"data": n["data"], "cliente": n["cliente"], "oggetto": n["oggetto"] or (n["testo"] or "")[:80]} for n in db.note(False)][:5],
+    })
+
+
 def ritorno_note():
     r = request.form.get("ritorno", "")
     return r if r.startswith("/") and not r.startswith("//") else url_for("home")

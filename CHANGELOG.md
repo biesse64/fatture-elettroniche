@@ -1,5 +1,12 @@
 # Modifiche
 
+## 1.11 — 24 dicembre 2026
+
+- Tutti i programmi: pagina interna `/api/riepilogo` (da inviare, da incassare, scadute, note aperte) letta dal
+  cruscotto.
+- Nuovo `cruscotto/` (versione 0.1): una pagina per fatture Ing e Consept, download AdE per il commercialista e
+  caricamento dei lead ASCM in Brevo con KNIME. Si installa a parte con `cruscotto/installa_mac.command`.
+
 ## 1.10 — 24 dicembre 2026
 
 - Da inviare e Da incassare: il totale dei documenti spuntati mostra anche «di cui IVA». In Da inviare è

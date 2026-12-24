@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titolo %}Cruscotto{% endblock %}</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='stile.css') }}">
+</head>
+<body>
+<header class="testata">
+  <a class="marchio" href="{{ url_for('home') }}">Cruscotto</a>
+  <span class="data-oggi">{% block sottotitolo %}{% endblock %}</span>
+  <form method="post" action="{{ url_for('chiudi') }}" class="chiudi">
+    <button class="btn leggero" title="Chiude il cruscotto (i programmi delle fatture restano aperti)">Chiudi</button>
+  </form>
+</header>
+<main>
+  {% with messaggi = get_flashed_messages(with_categories=true) %}
+  {% for tipo, testo in messaggi %}<p class="avviso {{ tipo }}" role="status">{{ testo }}</p>{% endfor %}
+  {% endwith %}
+  {% block contenuto %}{% endblock %}
+</main>
+<footer class="piede">Cruscotto {{ VERSIONE }} · solo su questo Mac</footer>
+{% block script %}{% endblock %}
+</body>
+</html>

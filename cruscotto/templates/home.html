@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% set giorni_sett = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'] %}
+{% set mesi = ['', 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'] %}
+{% block sottotitolo %}{{ giorni_sett[oggi.weekday()] | capitalize }} {{ oggi.day }} {{ mesi[oggi.month] }} {{ oggi.year }}{% endblock %}
+{% block contenuto %}
+
+{# ------------------------------------------------------------ cose da fare oggi #}
+{% set da_fare = [] %}
+{% for f in fatture %}{% set s = f.stato %}
+  {% if s.acceso and s.urgenti %}{% set _ = da_fare.append((f.nome ~ ': ' ~ s.urgenti ~ (' documento da inviare' if s.urgenti == 1 else ' documenti da inviare') ~ ' entro 3 giorni', 'http://127.0.0.1:' ~ f.porta ~ '/documenti?vista=invio')) %}{% endif %}
+  {% if s.acceso and s.scadute %}{% set _ = da_fare.append((f.nome ~ ': ' ~ s.scadute ~ (' fattura scaduta' if s.scadute == 1 else ' fatture scadute') ~ ' da incassare', 'http://127.0.0.1:' ~ f.porta ~ '/documenti?vista=incassare')) %}{% endif %}
+{% endfor %}
+{% if ade.promemoria %}{% set _ = da_fare.append(('Fatture di ' ~ ade.mese ~ ' da scaricare per il commercialista', '#ade')) %}{% endif %}
+{% if lead.nuovo and not lead.nuovo.gia_usato %}{% set _ = da_fare.append(('Nuovo file di lead in Download: ' ~ lead.nuovo.nome ~ ' da caricare in Brevo', '#lead')) %}{% endif %}
+
+<section class="oggi" aria-label="Da fare">
+  {% if da_fare %}
+  <h1>Da fare</h1>
+  <ul>{% for testo, link in da_fare %}<li><a href="{{ link }}"{% if link.startswith('http') %} target="_blank"{% endif %}>{{ testo }}</a></li>{% endfor %}</ul>
+  {% else %}
+  <h1>Niente di urgente</h1>
+  <p class="tenue">Nessuna scadenza nei prossimi 3 giorni, download del mese e lead in ordine.</p>
+  {% endif %}
+</section>
+
+{# ------------------------------------------------------------ a) fatture #}
+<section class="blocco" id="fatture">
+  <h2>Fatture</h2>
+  <div class="griglia">
+  {% for f in fatture %}{% set s = f.stato %}{% set base = 'http://127.0.0.1:' ~ f.porta %}
+    <article class="riquadro">
+      <header class="riga-titolo">
+        <h3>{{ f.nome }}</h3>
+        <span class="stato {{ 'acceso' if s.acceso else 'spento' }}">{{ 'acceso' if s.acceso else 'spento' }}</span>
+      </header>
+      {% if not s.acceso %}
+        <p class="tenue">Il programma è chiuso.</p>
+        <form method="post" action="{{ url_for('avvia_fatture', chiave=f.chiave) }}"><button class="btn primario">Avvia</button></form>
+      {% elif s.vecchio %}
+        <p class="tenue">Acceso, ma per vedere qui i numeri serve la versione 1.11 o successiva.</p>
+        <a class="btn" href="{{ base }}/" target="_blank">Apri</a>
+      {% else %}
+        <dl class="cifre">
+          <div{% if s.urgenti %} class="attenzione"{% endif %}>
+            <dt><a href="{{ base }}/documenti?vista=invio" target="_blank">Da inviare</a></dt>
+            <dd>{{ s.da_inviare }}{% if s.da_inviare %} <small>{{ s.totale_da_inviare | euro }}</small>{% endif %}</dd>
+            {% if s.prima_scadenza %}<dd class="sotto">primo entro il {{ s.prima_scadenza | data_it }}{% if s.giorni_prima_scadenza is not none %} ({% if s.giorni_prima_scadenza < 0 %}scaduto{% elif s.giorni_prima_scadenza == 0 %}oggi{% else %}tra {{ s.giorni_prima_scadenza }} gg{% endif %}){% endif %}</dd>{% endif %}
+          </div>
+          <div{% if s.scadute %} class="attenzione"{% endif %}>
+            <dt><a href="{{ base }}/documenti?vista=incassare" target="_blank">Da incassare</a></dt>
+            <dd>{{ s.totale_da_incassare | euro }}</dd>
+            <dd class="sotto">{{ s.da_incassare }} {{ 'fattura' if s.da_incassare == 1 else 'fatture' }}{% if s.scadute %}, {{ s.scadute }} scadut{{ 'a' if s.scadute == 1 else 'e' }} ({{ s.totale_scaduto | euro }}){% endif %}</dd>
+          </div>
+          {% if s.in_attesa_sdi %}<div><dt><a href="{{ base }}/documenti?vista=sdi" target="_blank">In attesa di esito SDI</a></dt><dd>{{ s.in_attesa_sdi }}</dd></div>{% endif %}
+        </dl>
+        {% if s.note %}
+        <div class="note">
+          <h4><a href="{{ base }}/" target="_blank">Note aperte</a> <small>{{ s.note_aperte }}</small></h4>
+          <ul>{% for n in s.note[:3] %}<li>{% if n.cliente %}<strong>{{ n.cliente }}</strong> · {% endif %}{{ n.oggetto }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+        <p class="azioni"><a class="btn primario" href="{{ base }}/" target="_blank">Apri</a>
+           <a class="btn" href="{{ base }}/documento/nuovo" target="_blank">Nuova fattura</a></p>
+      {% endif %}
+    </article>
+  {% endfor %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------ b) AdE #}
+<section class="blocco" id="ade">
+  <h2>Fatture dal portale AdE <small>per il commercialista</small></h2>
+  <div class="griglia">
+    <article class="riquadro">
+      <h3>{{ ade.mese | capitalize }}</h3>
+      <table class="mesi">
+        {% for s in ade.soggetti %}
+        <tr>
+          <th>{{ s.nome }}</th>
+          <td>{% if s.totale %}{% for tipo, n in s.conteggi.items() %}{{ n }} {{ tipo.replace('_', ' ') }}{% if not loop.last %}, {% endif %}{% endfor %}
+              {% else %}<span class="{{ 'mancante' if ade.promemoria else 'tenue' }}">non ancora scaricate</span>{% endif %}</td>
+          <td class="num">{% if s.totale %}
+            <form method="post" action="{{ url_for('ade_zip') }}">
+              <input type="hidden" name="soggetto" value="{{ s.cartella }}"><input type="hidden" name="anno" value="{{ ade.dal.year }}"><input type="hidden" name="mese" value="{{ ade.dal.month }}">
+              <button class="btn piccolo" title="Crea lo zip del mese e lo mostra nel Finder">Zip</button>
+            </form>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      <div class="azioni">
+        <form method="post" action="{{ url_for('apri_cartella') }}" class="in-linea"><input type="hidden" name="dove" value="ade"><button class="btn leggero">Apri le cartelle</button></form>
+        {% if ade.zip %}<form method="post" action="{{ url_for('apri_cartella') }}" class="in-linea"><input type="hidden" name="dove" value="zip"><button class="btn leggero">Zip pronti ({{ ade.zip | length }})</button></form>{% endif %}
+      </div>
+      {% if ultimo_ade %}
+      <p class="ultimo">Ultimo download: {{ ultimo_ade.quando | quando }} — {{ ultimo_ade.descrizione }}
+        <span class="{{ 'ok' if ultimo_ade.ok else 'errore' }}">{{ 'riuscito' if ultimo_ade.ok else 'non riuscito' }}</span>
+        · <a href="{{ url_for('lavoro', chiave='ade') }}">registro</a></p>
+      {% endif %}
+    </article>
+
+    <article class="riquadro">
+      <h3>Scarica</h3>
+      {% if lavori.ade %}
+        <p>Download in corso: <a href="{{ url_for('lavoro', chiave='ade') }}">segui l'avanzamento</a>.</p>
+      {% elif not ade.script_ok %}
+        <p class="errore">Non trovo lo script in {{ C.ADE_CARTELLA }}.</p>
+      {% else %}
+      <form method="post" action="{{ url_for('ade_scarica') }}" class="modulo">
+        <label>Per chi
+          <select name="soggetto">{% for cart, nome, piva in C.ADE_SOGGETTI %}<option value="{{ cart }}">{{ nome }}{% if piva %} – {{ piva }}{% endif %}</option>{% endfor %}</select>
+        </label>
+        <fieldset class="tipi"><legend>Quali fatture</legend>
+          <label><input type="checkbox" name="passive" checked> Passive (ricevute)</label>
+          <label><input type="checkbox" name="attive" checked> Attive (emesse)</label>
+          <label><input type="checkbox" name="transfrontaliere"> Transfrontaliere emesse</label>
+        </fieldset>
+        <div class="date">
+          <label>Dal <input type="date" name="dal" value="{{ ade.dal.isoformat() }}" required></label>
+          <label>Al <input type="date" name="al" value="{{ ade.al.isoformat() }}" required></label>
+        </div>
+        <button class="btn primario">Scarica</button>
+        <p class="aiuto">Si apre Firefox sul portale: fai il login SPID a mano, poi il resto va da solo. I file già scaricati vengono saltati.</p>
+      </form>
+      {% endif %}
+    </article>
+  </div>
+</section>
+
+{# ------------------------------------------------------------ c) lead #}
+<section class="blocco" id="lead">
+  <h2>Lead ASCM in Brevo <small>il lunedì</small></h2>
+  <div class="griglia">
+    <article class="riquadro largo">
+      {% if lavori.lead %}
+        <p>Flusso KNIME in corso: <a href="{{ url_for('lavoro', chiave='lead') }}">segui l'avanzamento</a>.</p>
+      {% else %}
+        {% if lead.nuovo %}
+          <p><strong>In Download:</strong> {{ lead.nuovo.nome }} <small>({{ lead.nuovo.righe }} contatti, salvato {{ lead.nuovo.data.isoformat(timespec='minutes') | quando }})</small>
+             {% if lead.nuovo.gia_usato %}<span class="tenue">— già usato</span>{% endif %}</p>
+        {% else %}
+          <p class="tenue">In Download non c'è un CSV «…_Consept-IT.csv». Salvalo dalla mail di leaddistribution e ricarica la pagina.</p>
+        {% endif %}
+        <p><strong>Nel flusso ora:</strong> {% for a in lead.attuali %}{{ a.nome }} <small>({{ a.righe }} contatti)</small>{% if not loop.last %}, {% endif %}{% else %}<span class="tenue">nessun file</span>{% endfor %}</p>
+
+        {% if not lead.knime %}<p class="errore">Non trovo KNIME in Applicazioni.</p>
+        {% elif not lead.workflow_ok %}<p class="errore">Non trovo il flusso in {{ C.LEAD_WORKFLOW }}.</p>
+        {% else %}
+          {% if lead.knime_aperto %}<p class="avviso errore">KNIME è aperto: salva e chiudilo prima di caricare, altrimenti il flusso risulta bloccato.</p>{% endif %}
+          <div class="azioni">
+            {% if lead.nuovo and not lead.nuovo.gia_usato %}
+            <form method="post" action="{{ url_for('lead_carica') }}" class="in-linea"
+                  onsubmit="return confirm('Carico in Brevo i {{ lead.nuovo.righe }} contatti di {{ lead.nuovo.nome }}?')">
+              <input type="hidden" name="file" value="nuovo"><button class="btn primario">Carica in Brevo il file nuovo</button>
+            </form>
+            {% elif lead.attuali | length == 1 %}
+            <form method="post" action="{{ url_for('lead_carica') }}" class="in-linea"
+                  onsubmit="return confirm('Ricarico in Brevo {{ lead.attuali[0].nome }}? I contatti già presenti vengono solo aggiornati.')">
+              <input type="hidden" name="file" value="attuale"><button class="btn">Ricarica il file del flusso</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('lead_apri_knime') }}" class="in-linea"><button class="btn leggero">Apri in KNIME</button></form>
+            <form method="post" action="{{ url_for('apri_cartella') }}" class="in-linea"><input type="hidden" name="dove" value="lead"><button class="btn leggero">Cartella del flusso</button></form>
+          </div>
+          <p class="aiuto">Il file nuovo va nella cartella del flusso, quello vecchio in «archivio». KNIME gira senza finestra e alla fine manda la solita mail con l'esito.</p>
+        {% endif %}
+      {% endif %}
+      {% if lead.ultimo %}
+      <p class="ultimo">Ultimo caricamento: {{ lead.ultimo.quando | quando }} — {{ lead.ultimo.descrizione }}
+        <span class="{{ 'ok' if lead.ultimo.ok else 'errore' }}">{{ 'riuscito' if lead.ultimo.ok else 'non riuscito' }}</span>
+        · <a href="{{ url_for('lavoro', chiave='lead') }}">registro</a></p>
+      {% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}
+{% block script %}<script>
+// I programmi delle fatture appena avviati: la pagina si aggiorna da sola finché non rispondono.
+{% if fatture | selectattr('stato.acceso', 'false') | list and get_flashed_messages() %}setTimeout(() => location.reload(), 4000);{% endif %}
+</script>{% endblock %}

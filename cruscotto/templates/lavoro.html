@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titolo %}{{ nome }} · Cruscotto{% endblock %}
+{% block contenuto %}
+<p class="indietro"><a href="{{ url_for('home') }}">← Cruscotto</a></p>
+<article class="riquadro">
+  <header class="riga-titolo">
+    <h1>{{ nome }}</h1>
+    <span class="stato" id="stato">…</span>
+  </header>
+  <p id="descrizione" class="tenue"></p>
+  <p id="esito" class="esito" hidden></p>
+  <form method="post" action="{{ url_for('ferma', chiave=chiave) }}" id="ferma" hidden
+        onsubmit="return confirm('Interrompere il lavoro in corso?')"><button class="btn leggero">Interrompi</button></form>
+  <pre class="registro" id="registro" aria-live="polite"></pre>
+</article>
+{% if storico | length > 1 %}
+<article class="riquadro">
+  <h2>Esecuzioni precedenti</h2>
+  <table class="storico">
+  {% for v in storico[1:] %}
+    <tr><td>{{ v.quando | quando }}</td><td>{{ v.descrizione }}</td>
+        <td class="{{ 'ok' if v.ok else 'errore' }}">{{ 'riuscito' if v.ok else 'non riuscito' }}</td></tr>
+  {% endfor %}
+  </table>
+</article>
+{% endif %}
+{% endblock %}
+{% block script %}<script>
+(function () {
+  "use strict";
+  const reg = document.getElementById("registro"), stato = document.getElementById("stato");
+  const esito = document.getElementById("esito"), ferma = document.getElementById("ferma");
+  let ultimoTesto = "";
+  async function aggiorna() {
+    let d;
+    try { d = await (await fetch("{{ url_for('api_lavoro', chiave=chiave) }}", {cache: "no-store"})).json(); }
+    catch (e) { setTimeout(aggiorna, 3000); return; }
+    document.getElementById("descrizione").textContent = d.descrizione || "";
+    if (d.testo !== ultimoTesto) {
+      const inFondo = reg.scrollTop + reg.clientHeight >= reg.scrollHeight - 30;
+      reg.textContent = d.testo; ultimoTesto = d.testo;
+      if (inFondo) reg.scrollTop = reg.scrollHeight;
+    }
+    ferma.hidden = !d.attivo;
+    if (d.attivo) {
+      stato.textContent = "in corso"; stato.className = "stato in-corso";
+      setTimeout(aggiorna, 1000);
+    } else if (d.esito) {
+      stato.textContent = d.esito.ok ? "riuscito" : "non riuscito";
+      stato.className = "stato " + (d.esito.ok ? "acceso" : "spento");
+      if (d.esito.esito) { esito.textContent = d.esito.esito; esito.hidden = false; esito.className = "esito " + (d.esito.ok ? "ok" : "errore"); }
+    } else {
+      stato.textContent = "finito"; stato.className = "stato";
+      setTimeout(aggiorna, 1500);                 // l'esito arriva un istante dopo la fine
+    }
+  }
+  aggiorna();
+})();
+</script>{% endblock %}
