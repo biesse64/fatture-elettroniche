@@ -1,5 +1,13 @@
 # Modifiche
 
+## 1.8 — 24 dicembre 2026
+
+- Ing e avvocato: condizioni di pagamento (a vista, 30/60/90 gg d.f., 30/60/90 gg d.f. fine mese,
+  fine mese). Si sceglie nella fattura e come predefinita nella scheda cliente (proposta quando scegli il
+  cliente). La scadenza calcolata va nell'XML (DataScadenzaPagamento), nel PDF («Bonifico 30 gg d.f. fine
+  mese – scadenza …») e in Da incassare («scade il / scaduta il»). Fatture esistenti e senza scelta: a vista,
+  come prima. Nuove colonne `pagamento` in documenti e clienti, create da sole.
+
 ## 1.7.1 — 14 dicembre 2026
 
 - Avvocato: le anticipazioni restano N2.2 «Fuori campo IVA» anche dal 2027. N1 (art. 15 / art. 29 TU IVA)

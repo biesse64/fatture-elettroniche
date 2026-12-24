@@ -131,6 +131,45 @@ def rif_xml(rif):
     return rif
 
 
+# condizioni di pagamento: chiave -> (descrizione, giorni dalla data fattura, fine mese). "" = a vista.
+# Un profilo puo' sostituirle con PAGAMENTI in config_studio.py.
+CONDIZIONI_PAGAMENTO = getattr(C, "PAGAMENTI", {
+    "": ("a vista", 0, False),
+    "30": ("30 gg d.f.", 30, False),
+    "30fm": ("30 gg d.f. fine mese", 30, True),
+    "60": ("60 gg d.f.", 60, False),
+    "60fm": ("60 gg d.f. fine mese", 60, True),
+    "90": ("90 gg d.f.", 90, False),
+    "90fm": ("90 gg d.f. fine mese", 90, True),
+    "fm": ("fine mese", 0, True),
+})
+
+
+def condizione_pagamento(chiave):
+    return CONDIZIONI_PAGAMENTO.get(chiave or "", CONDIZIONI_PAGAMENTO[""])
+
+
+def scadenza_pagamento(data, chiave):
+    """Data di scadenza (AAAA-MM-GG): data fattura + giorni, poi a fine mese se richiesto."""
+    import calendar
+    from datetime import date, timedelta
+    _, giorni, fine_mese = condizione_pagamento(chiave)
+    d = date.fromisoformat(str(data)[:10]) + timedelta(days=giorni)
+    if fine_mese:
+        d = d.replace(day=calendar.monthrange(d.year, d.month)[1])
+    return d.isoformat()
+
+
+MODALITA_BREVE = {"MP01": "Contanti", "MP02": "Assegno", "MP05": "Bonifico", "MP08": "Carta di pagamento",
+                  "MP12": "RiBa"}
+
+
+def descrizione_pagamento(chiave):
+    """Es. «Bonifico 30 gg d.f. fine mese»; a vista: «Bonifico a vista»."""
+    base = MODALITA_BREVE.get(C.PAGAMENTO["modalita"], C.PAGAMENTO["descrizione"])
+    return f"{base} {condizione_pagamento(chiave)[0]}"
+
+
 def anticipazioni(data):
     """Natura e riferimento delle anticipazioni per un documento con questa data: dal 2027 quelli di
     ANTICIPAZIONI_DAL_2027 se il profilo li prevede (avvocato: N1 escluse ex art. 15 / art. 29 TU IVA)."""
@@ -209,7 +248,9 @@ def modello_fattura(doc, righe_db, cli, studio, progressivo):
         "intento": None,
         "fatture_collegate": [(rif_xml(doc["rif_numero"]), doc["rif_data"] or "")] if doc["tipo"] == "TD04" else [],
         "pagamenti": [] if doc["tipo"] == "TD04" else [{
-            "modalita": C.PAGAMENTO["modalita"], "scadenza": doc["data"], "importo": tot["netto"],
+            "modalita": C.PAGAMENTO["modalita"], "importo": tot["netto"],
+            "scadenza": scadenza_pagamento(doc["data"], doc["pagamento"] if "pagamento" in doc.keys() else ""),
+            "condizione": descrizione_pagamento(doc["pagamento"] if "pagamento" in doc.keys() else ""),
             "istituto": studio["banca"], "iban": studio["iban"]}],
     }
     # dal 2027 i riferimenti al DPR 633/72 diventano quelli del Testo unico IVA (conta la data del documento)

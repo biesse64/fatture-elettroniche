@@ -127,7 +127,24 @@
   const dettagli = document.getElementById("cliente-dettagli");
   const lista = document.getElementById("lista-clienti");
   // la ritenuta segue il cliente: i privati non sono sostituti d'imposta
+  const pagamento = document.getElementById("pagamento");
+  const scadPag = document.getElementById("scadenza-pag");
+  const campoData = document.querySelector("input[name=data]");
+  function mostraScadenza() {                       // come scadenza_pagamento() in calcoli_studio
+    if (!pagamento || !scadPag || !campoData || !campoData.value) return;
+    const o = pagamento.selectedOptions[0];
+    const d = new Date(campoData.value + "T12:00:00");
+    d.setDate(d.getDate() + parseInt(o.dataset.giorni || "0", 10));
+    if (o.dataset.fm === "1") { d.setMonth(d.getMonth() + 1, 0); }
+    scadPag.textContent = "scadenza " + d.toLocaleDateString("it-IT", {day: "2-digit", month: "2-digit", year: "numeric"});
+  }
+  if (pagamento) pagamento.addEventListener("change", mostraScadenza);
+  if (campoData) campoData.addEventListener("change", mostraScadenza);
   function ritenutaDalCliente(id) {
+    if (pagamento && clienti[id] && clienti[id].pagamento !== undefined) {
+      pagamento.value = clienti[id].pagamento || "";
+      pagamento.dispatchEvent(new Event("change"));
+    }
     if (!ritenuta || !clienti[id]) return;
     const prima = ritenuta.checked;
     ritenuta.checked = !!clienti[id].ritenuta;
@@ -171,7 +188,7 @@
       document.querySelectorAll("#errori-cliente p").forEach((p, i) => { p.textContent = d.errori[i]; });
       return;
     }
-    clienti[d.id] = {nome: d.nome, dettagli: d.dettagli, ritenuta: d.ritenuta};
+    clienti[d.id] = {nome: d.nome, dettagli: d.dettagli, ritenuta: d.ritenuta, pagamento: d.pagamento};
     ritenutaDalCliente(d.id);
     const o = document.createElement("option");
     o.value = d.nome; o.dataset.id = d.id;

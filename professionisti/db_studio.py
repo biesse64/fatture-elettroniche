@@ -104,6 +104,9 @@ def inizializza():
             c.execute("ALTER TABLE documenti ADD COLUMN ritenuta INTEGER NOT NULL DEFAULT 1")
         if "ritenuta" not in {r["name"] for r in c.execute("PRAGMA table_info(clienti)")}:
             c.execute("ALTER TABLE clienti ADD COLUMN ritenuta INTEGER NOT NULL DEFAULT 1")
+        for tab in ("documenti", "clienti"):                  # condizione di pagamento ("" = a vista)
+            if "pagamento" not in {r["name"] for r in c.execute(f"PRAGMA table_info({tab})")}:
+                c.execute(f"ALTER TABLE {tab} ADD COLUMN pagamento TEXT DEFAULT ''")
             # i privati (codice fiscale di persona, senza partita IVA) non sono sostituti d'imposta
             c.execute("UPDATE clienti SET ritenuta = 0 WHERE TRIM(COALESCE(piva, '')) = '' "
                       "AND LENGTH(TRIM(COALESCE(cf, ''))) = 16")
@@ -173,7 +176,7 @@ def prossimo_avviso(anno):
 
 # ---------------------------------------------------------------- clienti
 CAMPI_CLIENTE = ["denominazione", "cf", "piva", "indirizzo", "cap", "comune", "provincia", "nazione",
-                 "codice_destinatario", "pec", "email", "note", "ritenuta"]
+                 "codice_destinatario", "pec", "email", "note", "ritenuta", "pagamento"]
 
 
 def cliente_per_codice(codice):
@@ -260,8 +263,8 @@ def documento_per_numero(anno, numero, suffisso=""):
 
 
 CAMPI_DOC = ["tipo", "anno", "numero", "suffisso", "data", "cliente_id", "terzo_pagatore", "note", "bollo",
-             "rif_numero", "rif_data", "ritenuta"]
-PREDEFINITI_DOC = {"suffisso": "", "ritenuta": 1}
+             "rif_numero", "rif_data", "ritenuta", "pagamento"]
+PREDEFINITI_DOC = {"suffisso": "", "ritenuta": 1, "pagamento": ""}
 
 
 def salva_documento(dati, righe, did=None):

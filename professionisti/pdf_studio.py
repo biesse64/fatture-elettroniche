@@ -205,7 +205,8 @@ def crea_pdf(percorso, f, tot, studio, privato):
                    P(f"Importo a credito del cliente: {euro(tot['netto'])}", "b")]
     for p in f["pagamenti"]:
         blocco += [P("PAGAMENTO", "lbl"),
-                   P(f"{C.PAGAMENTO['descrizione']} - scadenza {data_it(p['scadenza'])}: {euro(p['importo'])}"),
+                   P(f"{p.get('condizione') or C.PAGAMENTO['descrizione']} - scadenza {data_it(p['scadenza'])}: "
+                     f"{euro(p['importo'])}"),
                    P(p["istituto"]), P(f"IBAN {p['iban']}", "b")]
     note = []
     if f["causale"]:

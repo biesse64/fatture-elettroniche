@@ -360,3 +360,4 @@ form.incasso .btn { margin-top: .5rem; }
 .nota-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .55rem; }
 .nota-azioni form { margin: 0; }
 .note-cliente { margin-top: 1.8rem; max-width: 52rem; }
+.sotto.scaduta-pag { color: #A8322D; }

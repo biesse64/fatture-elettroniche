@@ -42,6 +42,11 @@
     <small>aziende, professionisti, condomini ed enti sì; i privati no</small>
   </label>
   {% endif %}
+  <label>Pagamento <small>proposto nelle sue fatture</small>
+    <select name="pagamento">
+      {% for k, cp in condizioni_pagamento.items() %}<option value="{{ k }}" {% if (c.pagamento or '') == k %}selected{% endif %}>{{ cp[0] }}</option>{% endfor %}
+    </select>
+  </label>
   <label class="largo">Note
     <textarea name="note" rows="2">{{ c.note }}</textarea>
   </label>

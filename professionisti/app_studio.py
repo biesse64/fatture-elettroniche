@@ -23,7 +23,8 @@ import config_studio as C
 import db_studio as db
 import pec_studio as pec
 from controlli_fiscali import controlla_cf, controlla_piva, pulisci_piva
-from calcoli_studio import anticipazioni, euro, importo, modello_da_xml, modello_fattura, q2, scorporo, totali
+from calcoli_studio import (CONDIZIONI_PAGAMENTO, anticipazioni, euro, importo, modello_da_xml, modello_fattura, q2,
+                            scadenza_pagamento, scorporo, totali)
 from fatturapa_core import Errore, costruisci_xml, nome_file, riepilogo
 from pdf_studio import crea_pdf
 import riferimenti_iva
@@ -125,7 +126,8 @@ def codici_destinatario():
     return out
 
 
-app.jinja_env.globals.update(rif_iva=riferimenti_iva.per_data, anticipazioni=anticipazioni)
+app.jinja_env.globals.update(rif_iva=riferimenti_iva.per_data, anticipazioni=anticipazioni,
+                             condizioni_pagamento=CONDIZIONI_PAGAMENTO, scadenza_pagamento=scadenza_pagamento)
 app.jinja_env.globals.update(nome_documento=nome_documento, numero_breve=numero_breve,
                              codici_destinatario=codici_destinatario)
 
@@ -225,6 +227,7 @@ def leggi_form(form):
         "note": (form.get("note") or "").strip(),
         "bollo": 1 if form.get("bollo") else 0,
         "ritenuta": (1 if form.get("ritenuta") else 0) if C_RITENUTA else 1,
+        "pagamento": form.get("pagamento", "") if form.get("pagamento", "") in CONDIZIONI_PAGAMENTO else "",
         "rif_numero": (form.get("rif_numero") or "").strip() if tipo == "TD04" else "",
         "rif_data": (form.get("rif_data") or "").strip() if tipo == "TD04" else "",
     }
@@ -346,8 +349,10 @@ def da_incassare(elenco):
         incassi = incassato.get(d["id"], Decimal(0))
         residuo = da_pagare(d) - stornato.get(numero_completo(d), Decimal(0)) - incassi
         if residuo > 0:
+            scad = scadenza_pagamento(d["data"], d["pagamento"] if "pagamento" in d.keys() else "")
             out.append({"d": d, "residuo": residuo, "parziale": residuo != da_pagare(d), "incassato": incassi,
-                        "giorni": (date.today() - date.fromisoformat(d["data"])).days})
+                        "giorni": (date.today() - date.fromisoformat(d["data"])).days, "scadenza": scad,
+                        "scaduta": scad < date.today().isoformat()})
     return sorted(out, key=lambda x: x["d"]["data"])
 
 
@@ -510,8 +515,8 @@ def saldo(did):
 
 def pagina_editor(doc, righe, errori=None, dati=None):
     clienti = db.clienti()
-    mappa = {c["id"]: {"nome": c["denominazione"], "dettagli": dettagli_cliente(c), "ritenuta": c["ritenuta"]}
-             for c in clienti}
+    mappa = {c["id"]: {"nome": c["denominazione"], "dettagli": dettagli_cliente(c), "ritenuta": c["ritenuta"],
+                       "pagamento": c["pagamento"] or ""} for c in clienti}
     return render_template("documento.html", doc=dati or doc, righe=righe, clienti=clienti,
                            mappa_clienti=mappa, errori=errori or [], esistente=doc,
                            tipiche=C.ANTICIPAZIONI_TIPICHE)
@@ -976,6 +981,8 @@ def leggi_cliente(form):
     d["cf"] = d["cf"].upper()
     d["codice_destinatario"] = d["codice_destinatario"].upper()
     d["ritenuta"] = (1 if form.get("ritenuta") else 0) if C_RITENUTA else 1
+    if d["pagamento"] not in CONDIZIONI_PAGAMENTO:
+        d["pagamento"] = ""
     errori = []
     if not d["denominazione"]:
         errori.append("Scrivi il nome o la ragione sociale.")
@@ -1037,7 +1044,8 @@ def api_cliente():
         return jsonify({"errori": errori}), 400
     cid = db.salva_cliente(d)
     c = db.cliente(cid)
-    return jsonify({"id": cid, "nome": c["denominazione"], "dettagli": dettagli_cliente(c), "ritenuta": c["ritenuta"]})
+    return jsonify({"id": cid, "nome": c["denominazione"], "dettagli": dettagli_cliente(c), "ritenuta": c["ritenuta"],
+                    "pagamento": c["pagamento"] or ""})
 
 
 # ---------------------------------------------------------------- impostazioni

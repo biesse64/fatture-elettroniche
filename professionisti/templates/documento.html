@@ -82,6 +82,14 @@
           Applica la ritenuta d'acconto del {{ O.ritenuta }}% <small>si imposta dal cliente: niente ritenuta per i privati</small>
         </label>
         {% endif %}
+        {% if doc.tipo != 'TD04' %}
+        <label>Pagamento <small>{{ C.PAGAMENTO.descrizione.split(" ")[0] }}, si imposta dal cliente</small>
+          <select name="pagamento" id="pagamento">
+            {% for k, c in condizioni_pagamento.items() %}<option value="{{ k }}" data-giorni="{{ c[1] }}" data-fm="{{ 1 if c[2] else 0 }}" {% if (doc.pagamento or '') == k %}selected{% endif %}>{{ c[0] }}</option>{% endfor %}
+          </select>
+          <small id="scadenza-pag">{% if doc.data %}scadenza {{ scadenza_pagamento(doc.data, doc.pagamento) | data_it }}{% endif %}</small>
+        </label>
+        {% endif %}
         <label class="largo">Note in fattura <small>facoltative</small>
           <textarea name="note" rows="3" data-ricco>{{ doc.note }}</textarea>
           <small class="aiuto-ricco">Nelle descrizioni e nelle note: <b>G</b> per il grassetto, •≡ per l'elenco. Si vedono nel PDF; nella fattura elettronica resta testo semplice.</small>

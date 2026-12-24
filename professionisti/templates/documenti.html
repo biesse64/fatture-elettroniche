@@ -138,7 +138,7 @@
       <td><a class="riga-link" href="{{ url_for('documento', did=d.id) }}">{{ d.cliente }}</a>
           {% if d.terzo_pagatore %}<span class="sotto">Paga {{ d.terzo_pagatore }}</span>{% endif %}</td>
       <td class="num">{{ x.residuo | euro }}{% if x.parziale %}<span class="sotto">su {{ (d.netto or d.totale) | euro }}{% if x.incassato %}, acconti {{ x.incassato | euro }}{% endif %}</span>{% endif %}</td>
-      <td class="num">{{ x.giorni }}</td>
+      <td class="num">{{ x.giorni }}<span class="sotto{% if x.scaduta %} scaduta-pag{% endif %}">{{ 'scaduta il' if x.scaduta else 'scade il' }} {{ x.scadenza | data_it }}</span></td>
       <td>
         <form method="post" action="{{ url_for('saldo', did=d.id) }}" class="saldo-veloce">
           <input type="hidden" name="ritorno" value="{{ request.full_path }}">
