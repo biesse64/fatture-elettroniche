@@ -420,6 +420,10 @@ def da_inviare(elenco):
             if attesa >= GIORNI_SENZA_ESITO:
                 out.append({"d": d, "limite": date.fromisoformat(d["inviato_il"][:10]), "giorni": -1,
                             "attesa": attesa})
+    for x in out:                                  # importi con segno: le note di credito si sottraggono
+        segno = -1 if x["d"]["tipo"] == "TD04" else 1
+        x["totale"] = segno * Decimal(x["d"]["totale"] or 0)
+        x["netto"] = segno * da_pagare(x["d"])
     return sorted(out, key=lambda x: x["limite"])
 
 

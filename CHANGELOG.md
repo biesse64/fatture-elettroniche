@@ -1,5 +1,11 @@
 # Modifiche
 
+## 1.9 — 24 dicembre 2026
+
+- Da inviare (tutti e tre i programmi): totale dei documenti in elenco (per Ing anche il netto da incassare,
+  tolte le ritenute) e spunte per sommare solo quelli scelti, come in Da incassare. Le note di credito si
+  sottraggono. La scelta resta ricordata su questo Mac, separata da quella di Da incassare.
+
 ## 1.8 — 24 dicembre 2026
 
 - Ing e avvocato: condizioni di pagamento (a vista, 30/60/90 gg d.f., 30/60/90 gg d.f. fine mese,

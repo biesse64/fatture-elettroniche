@@ -70,12 +70,15 @@
 </form>
 {% endif %}
 {% if invio %}
-<table class="elenco">
-  <thead><tr><th class="num">N.</th><th>Data</th><th>Cliente</th><th class="num">Totale</th><th>Stato</th><th>Inviare entro</th></tr></thead>
+{% set conto = namespace(tot=0, net=0) %}{% for x in invio %}{% set conto.tot = conto.tot + x.totale %}{% set conto.net = conto.net + x.netto %}{% endfor %}
+<p class="riepilogo-incasso">Da inviare: <strong>{{ conto.tot | euro }}</strong> su {{ invio | length }} {{ 'documento' if invio | length == 1 else 'documenti' }}{% if conto.net != conto.tot %}, da incassare al netto delle ritenute <strong>{{ conto.net | euro }}</strong>{% endif %}{% if invio | selectattr('d.tipo', 'equalto', 'TD04') | list %}, note di credito sottratte{% endif %}.</p>
+<p class="riepilogo-scelte" id="scelte" aria-live="polite">Spunta i documenti per vederne il totale da incassare.</p>
+<table class="elenco selezionabile" data-chiave="invio-scelte">
+  <thead><tr><th class="num"><label class="spunta" title="Seleziona tutti / nessuno"><input type="checkbox" class="scegli-tutte" aria-label="Seleziona tutti i documenti"></label>N.</th><th>Data</th><th>Cliente</th><th class="num">Totale</th><th>Stato</th><th>Inviare entro</th></tr></thead>
   <tbody>
   {% for x in invio %}{% set d = x.d %}
-    <tr class="{{ 'scaduta' if x.giorni < 0 else ('urgente' if x.giorni <= 3 else '') }}">
-      <td class="num"><a href="{{ url_for('documento', did=d.id) }}">{{ numero_breve(d) }}/{{ d.anno }}</a></td>
+    <tr class="{{ 'scaduta' if x.giorni < 0 else ('urgente' if x.giorni <= 3 else '') }}" data-id="{{ d.id }}" data-residuo="{{ x.netto }}">
+      <td class="num"><label class="spunta"><input type="checkbox" class="scegli" aria-label="Seleziona il documento {{ numero_breve(d) }}/{{ d.anno }}"></label><a href="{{ url_for('documento', did=d.id) }}">{{ numero_breve(d) }}/{{ d.anno }}</a></td>
       <td>{{ d.data | data_it }}</td>
       <td><a class="riga-link" href="{{ url_for('documento', did=d.id) }}">{{ d.cliente or 'Cliente da scegliere' }}</a>
           {% if d.tipo == 'TD04' %}<span class="tag">Nota di credito</span>{% endif %}</td>
@@ -128,8 +131,8 @@
 {% if incasso %}
 <p class="riepilogo-incasso">Da incassare: <strong>{{ totale_incasso | euro }}</strong> su {{ incasso | length }} {{ 'fattura' if incasso | length == 1 else 'fatture' }}, al netto delle note di credito.</p>
 <p class="riepilogo-scelte" id="scelte" aria-live="polite">Spunta le fatture che pensi di incassare a breve per vederne il totale.</p>
-<table class="elenco incasso">
-  <thead><tr><th class="num"><label class="spunta" title="Seleziona tutte / nessuna"><input type="checkbox" id="scegli-tutte" aria-label="Seleziona tutte le fatture"></label>N.</th><th>Data</th><th>Cliente</th><th class="num">Da incassare</th><th class="num">Giorni</th><th>Saldo ricevuto il</th></tr></thead>
+<table class="elenco incasso selezionabile" data-chiave="incasso-scelte">
+  <thead><tr><th class="num"><label class="spunta" title="Seleziona tutte / nessuna"><input type="checkbox" class="scegli-tutte" aria-label="Seleziona tutte le fatture"></label>N.</th><th>Data</th><th>Cliente</th><th class="num">Da incassare</th><th class="num">Giorni</th><th>Saldo ricevuto il</th></tr></thead>
   <tbody>
   {% for x in incasso %}{% set d = x.d %}
     <tr data-id="{{ d.id }}" data-residuo="{{ x.residuo }}">
@@ -236,4 +239,4 @@
 {% endif %}
 {% endif %}
 {% endblock %}
-{% block script %}{% if vista == 'incassare' %}<script src="{{ url_for('static', filename='incasso.js') }}"></script>{% endif %}{% endblock %}
+{% block script %}{% if vista in ('incassare', 'invio') %}<script src="{{ url_for('static', filename='incasso.js') }}"></script>{% endif %}{% endblock %}

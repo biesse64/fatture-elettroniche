@@ -1,10 +1,13 @@
-// Da incassare: spunta le fatture che pensi di incassare a breve e ne vedi il totale.
-// La scelta resta ricordata su questo Mac (anche dopo aver registrato un saldo).
+// Da incassare e Da inviare: spunta i documenti e ne vedi il totale.
+// La scelta resta ricordata su questo Mac, separata per ciascun elenco.
 (function () {
   "use strict";
-  const CHIAVE = "incasso-scelte:" + location.port;
-  const righe = Array.from(document.querySelectorAll(".elenco.incasso tbody tr[data-id]"));
-  const tutte = document.getElementById("scegli-tutte");
+  const tabella = document.querySelector("table.selezionabile");
+  if (!tabella) return;
+  const CHIAVE = (tabella.dataset.chiave || "incasso-scelte") + ":" + location.port;
+  const righe = Array.from(tabella.querySelectorAll("tbody tr[data-id]"));
+  const tutte = tabella.querySelector("input.scegli-tutte");
+  const nome = tabella.classList.contains("incasso") ? ["fattura", "fatture"] : ["documento", "documenti"];
   const riepilogo = document.getElementById("scelte");
   if (!righe.length || !riepilogo) return;
   const testoIniziale = riepilogo.textContent;
@@ -43,7 +46,7 @@
       riepilogo.textContent = testoIniziale;
       return;
     }
-    riepilogo.innerHTML = "Selezionate: <strong>" + euro(tot) + "</strong> su " + n + (n === 1 ? " fattura" : " fatture") +
+    riepilogo.innerHTML = (nome[0] === "fattura" ? "Selezionate" : "Selezionati") + ": <strong>" + euro(tot) + "</strong> su " + n + " " + (n === 1 ? nome[0] : nome[1]) +
       ' <button type="button" id="togli-scelte">Togli la selezione</button>';
     document.getElementById("togli-scelte").addEventListener("click", () => {
       righe.forEach(r => { r.querySelector("input.scegli").checked = false; });
