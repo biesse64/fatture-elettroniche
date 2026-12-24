@@ -11,10 +11,12 @@ import calendar
 import glob
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
 import threading
+import time
 import urllib.request
 import webbrowser
 import zipfile
@@ -72,23 +74,85 @@ def in_corso(chiave):
     return lav if lav and lav["proc"].poll() is None else None
 
 
-def avvia_lavoro(chiave, comando, cwd, descrizione, dettagli=None, dopo=None):
-    """Lancia il comando in sottofondo; a fine lavoro registra l'esito (e chiama dopo(codice, testo_log))."""
+FINE = "__CRUSCOTTO_CODICE__"
+
+
+class NelTerminale:
+    """Un lavoro che gira in una finestra del Terminale (vedi avvia_lavoro); si comporta come un Popen."""
+
+    def __init__(self, log, pidfile):
+        self.log, self.pidfile, self.codice = log, pidfile, None
+
+    @property
+    def pid(self):
+        try:
+            return int(self.pidfile.read_text().strip())
+        except (OSError, ValueError):
+            return None
+
+    def poll(self):
+        if self.codice is None:
+            try:
+                for riga in self.log.read_text(errors="replace").splitlines()[-5:]:
+                    if riga.startswith(FINE):
+                        self.codice = int(riga.split()[1])
+            except (OSError, ValueError, IndexError):
+                pass
+        return self.codice
+
+    def wait(self):
+        while self.poll() is None:
+            time.sleep(1)
+        return self.codice
+
+    def terminate(self):
+        if self.pid:
+            subprocess.run(["pkill", "-TERM", "-P", str(self.pid)], check=False)
+
+
+def avvia_lavoro(chiave, comando, cwd, descrizione, dettagli=None, dopo=None, terminale=False):
+    """Lancia il comando in sottofondo; a fine lavoro registra l'esito (e chiama dopo(codice, testo_log)).
+
+    Con terminale=True il comando gira in una finestra del Terminale, come se lo si lanciasse a mano:
+    serve allo script AdE, perché Firefox avviato dall'app del Dock non ha i permessi di macOS
+    («sandbox_extension_issue_file_to_process ... Operation not permitted»). L'uscita va comunque nel registro.
+    """
     if in_corso(chiave):
         raise RuntimeError("È già in corso: aspetta che finisca.")
     LOG.mkdir(parents=True, exist_ok=True)
     adesso = datetime.now()
     percorso_log = LOG / f"{chiave}-{adesso:%Y%m%d-%H%M%S}.log"
-    f = open(percorso_log, "w", buffering=1)
-    f.write(f"$ {' '.join(str(c) for c in comando)}\n\n")
-    env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
-    proc = subprocess.Popen([str(c) for c in comando], cwd=str(cwd), stdout=f, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, env=env)
+    intestazione = f"$ {' '.join(str(c) for c in comando)}\n\n"
+    if terminale:
+        percorso_log.write_text(intestazione)
+        pidfile = percorso_log.with_suffix(".pid")
+        lancio = percorso_log.with_suffix(".command")
+        lancio.write_text("\n".join([
+            "#!/bin/bash",
+            f"# {descrizione} — avviato dal Cruscotto. Questa finestra si può chiudere quando ha finito.",
+            "echo $$ > " + shlex.quote(str(pidfile)),
+            "cd " + shlex.quote(str(cwd)),
+            "export PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8",
+            " ".join(shlex.quote(str(c)) for c in comando) + " 2>&1 | tee -a " + shlex.quote(str(percorso_log)),
+            "codice=${PIPESTATUS[0]}",
+            f'echo "{FINE} $codice" >> ' + shlex.quote(str(percorso_log)),
+            'echo; echo "Finito (codice $codice): puoi chiudere questa finestra e tornare al Cruscotto."',
+            ""]))
+        lancio.chmod(0o755)
+        subprocess.run(["open", "-a", "Terminal", str(lancio)], check=True)
+        proc, f = NelTerminale(percorso_log, pidfile), None
+    else:
+        f = open(percorso_log, "w", buffering=1)
+        f.write(intestazione)
+        env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
+        proc = subprocess.Popen([str(c) for c in comando], cwd=str(cwd), stdout=f, stderr=subprocess.STDOUT,
+                                stdin=subprocess.DEVNULL, env=env)
     _lavori[chiave] = {"proc": proc, "log": percorso_log, "inizio": adesso, "descrizione": descrizione}
 
     def attendi():
         codice = proc.wait()
-        f.close()
+        if f:
+            f.close()
         testo = percorso_log.read_text(errors="replace")
         voce = {"quando": adesso.isoformat(timespec="seconds"), "fine": datetime.now().isoformat(timespec="seconds"),
                 "descrizione": descrizione, "codice": codice, "ok": codice == 0, "log": percorso_log.name}
@@ -185,7 +249,7 @@ def knime_aperto():
     try:
         r = subprocess.run(["pgrep", "-f", r"KNIME[^/]*\.app/Contents/MacOS/knime"], capture_output=True, text=True)
         mio = in_corso("lead")
-        pid = {str(mio["proc"].pid)} if mio else set()
+        pid = {str(mio["proc"].pid)} if mio and mio["proc"].pid else set()
         return bool(set(r.stdout.split()) - pid)
     except OSError:
         return False
@@ -336,11 +400,11 @@ def ade_scarica():
         comando += ["--incaricato", voce[2]]
     try:
         avvia_lavoro("ade", comando, C.ADE_CARTELLA, f"{voce[1]}: {', '.join(tipi)} dal {dal} al {al}",
-                     {"soggetto": soggetto, "dal": request.form["dal"], "al": request.form["al"]})
+                     {"soggetto": soggetto, "dal": request.form["dal"], "al": request.form["al"]}, terminale=True)
     except (RuntimeError, OSError) as e:
         flash(f"Download non avviato: {e}", "errore")
         return redirect(url_for("home") + "#ade")
-    flash("Si apre Firefox sul portale: fai il login SPID, poi il resto va da solo.", "ok")
+    flash("Si apre una finestra del Terminale e poi Firefox sul portale: fai il login SPID, il resto va da solo.", "ok")
     return redirect(url_for("lavoro", chiave="ade"))
 
 
@@ -448,6 +512,7 @@ def api_lavoro(chiave):
         return jsonify({"testo": "", "attivo": False})
     try:
         testo = percorso.read_text(errors="replace")
+        testo = "\n".join(r for r in testo.splitlines() if not r.startswith(FINE))
     except OSError:
         testo = ""
     fine = None if attivo else (u if u and u.get("log") == percorso.name else None)
