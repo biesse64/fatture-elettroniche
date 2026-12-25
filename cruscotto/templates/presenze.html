@@ -35,7 +35,8 @@
       <tr>
         <th class="cliente" scope="row">{{ c.nome }}</th>
         {% for d in giorni %}{% set x = c.celle.get(d.g) %}
-        <td class="{{ 'festivo' if d.festivo }}{{ ' oggi' if d.oggi }}"{% if x and x.sfondo and x.sfondo != '#eeeeee' %} style="--sfondo: {{ x.sfondo }}"{% endif %}>
+        {% set colore = x.sfondo if x and x.sfondo and x.sfondo != '#eeeeee' else (c.sopra.get(d.g) if c.sopra.get(d.g) not in (none, '#eeeeee') else none) %}
+        <td class="{{ 'festivo' if d.festivo }}{{ ' oggi' if d.oggi }}"{% if colore %} style="--sfondo: {{ colore }}"{% endif %}>
           <button type="button" class="cella{{ ' con-nota' if x and x.nota }}" data-riga="{{ c.riga }}" data-colonna="{{ d.col }}"
                   data-originale="{{ x.v if x else '' }}" data-cliente="{{ c.nome }}" data-giorno="{{ d.g }}"
                   aria-label="{{ c.nome }}, {{ d.sett }} {{ d.g }}: {{ (x.v if x and x.v else 'vuoto') }}"
@@ -51,7 +52,7 @@
   </table>
   </div>
   <p class="aiuto">Clic su una cella, poi <kbd>m</kbd> <kbd>p</kbd> <kbd>g</kbd> per il codice, <kbd>Canc</kbd> per svuotarla, le frecce per spostarti (oppure clic ripetuti: vuoto → m → p → g).
-    Le celle colorate e i commenti vengono dal foglio; il pallino apre il link della call. I totali li ricalcola il foglio quando salvi.</p>
+    Colori e commenti vengono dal foglio (anche il colore che metti sulla riga del nome, sopra il codice); il pallino apre il link della call. I totali li ricalcola il foglio quando salvi.</p>
 </div>
 
 <div class="barra-salva" id="barra-salva" hidden>

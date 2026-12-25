@@ -148,6 +148,9 @@ def struttura_mese(righe):
                 "nome": nome, "riga": r,
                 "settimana": {g: _v(righe[r - 1], c) for g, c in giorni.items()},
                 "celle": {g: (riga[c] if c < len(riga) else None) for g, c in giorni.items()},
+                # colore messo sulla riga del nome (lettere dei giorni), sopra il codice: così lo usa Bruno
+                "sopra": {g: ((righe[r - 1][c] or {}).get("sfondo") if c < len(righe[r - 1]) else None)
+                          for g, c in giorni.items()},
                 "valori": {g: _v(valori, c) for g, c in giorni.items()},
                 "totale": totale,
             })
