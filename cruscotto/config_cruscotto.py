@@ -33,3 +33,10 @@ LEAD_WORKFLOW = CASA / "knime-workspace/APICS_LEADS/KNIME_project_workflow_APICS
 KNIME_ESEGUIBILI = ["/Applications/KNIME*.app/Contents/MacOS/knime",
                     str(CASA / "Applications/KNIME*.app/Contents/MacOS/knime")]
 KNIME_SPAZIO_BATCH = CASA / ".cruscotto-knime-batch"   # spazio di lavoro separato da quello di KNIME aperto
+
+# d) foglio presenze (LibreOffice) e sincronizzazione con Google Calendar
+PRESENZE_CARTELLA = Path("/System/Volumes/Data/clienti/calendario_new")
+PRESENZE_FILE = "presenze_{anno}.ods"
+PRESENZE_COPIE = PRESENZE_CARTELLA / "_copie_cruscotto"   # copia del foglio prima di ogni salvataggio
+PRESENZE_SINCRONIZZA = "Sincronizza calendario.command"   # anteprima e conferma, nel Terminale
+LIBREOFFICE_APP = "/Applications/LibreOffice.app"

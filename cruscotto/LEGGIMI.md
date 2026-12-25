@@ -10,6 +10,12 @@ Una pagina sola, su questo Mac, per le applicazioni di Bruno:
 - **Lead ASCM in Brevo**: trova in Download il CSV «…_Consept-IT.csv», sposta quello vecchio in
   `~/apics_leads/archivio`, mette il nuovo nella cartella del flusso ed esegue il workflow KNIME senza finestra.
 
+- **Presenze**: il foglio `presenze_<anno>.ods` come griglia (mese per mese, colori, commenti e link
+  delle call del foglio). Si possono cambiare i codici m/p/g: il salvataggio lo fa LibreOffice senza finestra
+  (`scrivi_ods.py`, con il Python di LibreOffice), così formule e formati restano intatti. Prima di salvare
+  fa una copia in `_copie_cruscotto/` e rifiuta se il foglio è aperto in LibreOffice o è cambiato nel frattempo.
+  Il pulsante «Sincronizza calendario» apre `Sincronizza calendario.command` nel Terminale.
+
 Percorsi e porte stanno in `config_cruscotto.py`. Porta 5070.
 
 ## Installazione (una volta)

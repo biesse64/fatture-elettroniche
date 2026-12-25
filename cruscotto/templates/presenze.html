@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block titolo %}Presenze {{ nome }} · Cruscotto{% endblock %}
+{% block sottotitolo %}Presenze · {{ file }}{% endblock %}
+{% block contenuto %}
+<div class="barra-presenze">
+  <nav class="mesi-tab" aria-label="Mesi">
+    {% for m in mesi %}<a href="{{ url_for('presenze', anno=anno, mese=m) }}"{% if m == nome %} aria-current="page"{% endif %}>{{ m }}</a>{% endfor %}
+  </nav>
+  {% if anni | length > 1 %}
+  <nav class="anni-tab" aria-label="Anno">
+    {% for a in anni %}<a href="{{ url_for('presenze', anno=a) }}"{% if a == anno %} aria-current="page"{% endif %}>{{ a }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+</div>
+
+{% if aperto %}
+<p class="avviso errore">Il foglio è aperto in LibreOffice (dal {{ aperto.da }}): qui puoi guardarlo, ma per salvare da qui chiudilo prima in LibreOffice.</p>
+{% endif %}
+
+{% if not s %}
+  <p class="avviso errore">In «{{ nome }}» non trovo la riga dei giorni o le righe «durata».</p>
+{% else %}
+<div class="riquadro griglia-presenze">
+  <div class="scorri">
+  <table class="foglio" id="foglio" data-foglio="{{ nome }}" data-anno="{{ anno }}" data-mtime="{{ mtime }}">
+    <thead>
+      <tr>
+        <th class="cliente">Cliente</th>
+        {% for d in giorni %}<th class="{{ 'festivo' if d.festivo }}{{ ' oggi' if d.oggi }}" scope="col"><span class="sett">{{ d.sett }}</span>{{ d.g }}</th>{% endfor %}
+        <th class="num tot">gg</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for c in s.clienti %}
+      <tr>
+        <th class="cliente" scope="row">{{ c.nome }}</th>
+        {% for d in giorni %}{% set x = c.celle.get(d.g) %}
+        <td class="{{ 'festivo' if d.festivo }}{{ ' oggi' if d.oggi }}"{% if x and x.sfondo and x.sfondo != '#eeeeee' %} style="--sfondo: {{ x.sfondo }}"{% endif %}>
+          <button type="button" class="cella{{ ' con-nota' if x and x.nota }}" data-riga="{{ c.riga }}" data-colonna="{{ d.col }}"
+                  data-originale="{{ x.v if x else '' }}" data-cliente="{{ c.nome }}" data-giorno="{{ d.g }}"
+                  aria-label="{{ c.nome }}, {{ d.sett }} {{ d.g }}: {{ (x.v if x and x.v else 'vuoto') }}"
+                  {% if x and x.nota %}title="{{ x.nota }}"{% endif %}>{{ x.v if x else '' }}</button>
+          {% if x and x.link %}<a class="call" href="{{ x.link }}" target="_blank" title="Apri la call">●</a>{% endif %}
+        </td>
+        {% endfor %}
+        <td class="num tot">{{ c.totale }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th class="cliente">Totale</th><td colspan="{{ giorni | length }}"></td><td class="num tot">{{ s.totale }}</td></tr></tfoot>
+  </table>
+  </div>
+  <p class="aiuto">Clic su una cella, poi <kbd>m</kbd> <kbd>p</kbd> <kbd>g</kbd> per il codice, <kbd>Canc</kbd> per svuotarla, le frecce per spostarti (oppure clic ripetuti: vuoto → m → p → g).
+    Le celle colorate e i commenti vengono dal foglio; il pallino apre il link della call. I totali li ricalcola il foglio quando salvi.</p>
+</div>
+
+<div class="barra-salva" id="barra-salva" hidden>
+  <span id="conta-modifiche"></span>
+  <button type="button" class="btn primario" id="salva">Salva nel foglio</button>
+  <button type="button" class="btn leggero" id="annulla">Annulla le modifiche</button>
+  <span id="esito-salva" role="status"></span>
+</div>
+{% endif %}
+
+<div class="azioni">
+  <form method="post" action="{{ url_for('presenze_apri') }}" class="in-linea"><input type="hidden" name="anno" value="{{ anno }}"><button class="btn">Apri in LibreOffice</button></form>
+  <form method="post" action="{{ url_for('presenze_sincronizza') }}" class="in-linea"><button class="btn">Sincronizza calendario</button></form>
+  {% if ultimo_sync %}<span class="tenue">ultima sincronizzazione avviata da qui: {{ ultimo_sync.quando | quando }}</span>{% endif %}
+</div>
+{% endblock %}
+{% block script %}<script>
+(function () {
+  "use strict";
+  const tab = document.getElementById("foglio");
+  if (!tab) return;
+  const celle = Array.from(tab.querySelectorAll("button.cella"));
+  const barra = document.getElementById("barra-salva"), conta = document.getElementById("conta-modifiche");
+  const esito = document.getElementById("esito-salva"), salva = document.getElementById("salva");
+  const giro = ["", "m", "p", "g"];
+  const colonne = tab.querySelector("tbody tr").querySelectorAll("button.cella").length;
+
+  let scelta = null;
+  function scegli(b) {                   // Safari non dà il fuoco ai pulsanti col clic: lo diamo noi
+    if (scelta && scelta !== b) scelta.classList.remove("scelta");
+    scelta = b; b.classList.add("scelta");
+    if (document.activeElement !== b) b.focus();
+  }
+  function imposta(b, v) {
+    b.textContent = v;
+    b.classList.toggle("cambiata", v !== b.dataset.originale);
+    b.setAttribute("aria-label", b.dataset.cliente + ", giorno " + b.dataset.giorno + ": " + (v || "vuoto"));
+    aggiorna();
+  }
+  function cambiate() { return celle.filter(b => b.classList.contains("cambiata")); }
+  function aggiorna() {
+    const n = cambiate().length;
+    barra.hidden = n === 0;
+    conta.textContent = n === 1 ? "1 cella cambiata" : n + " celle cambiate";
+    if (n) esito.textContent = "";
+  }
+  celle.forEach((b, i) => {
+    b.addEventListener("pointerdown", () => { b.dataset.giaScelta = scelta === b ? "1" : ""; });
+    b.addEventListener("click", () => {
+      if (b.dataset.giaScelta) {         // clic sulla cella già scelta: giro dei codici
+        imposta(b, giro[(giro.indexOf(b.textContent.trim()) + 1) % giro.length]);
+      }
+      scegli(b);
+    });
+    b.addEventListener("focus", () => scegli(b));
+    b.addEventListener("keydown", e => {
+      const k = e.key.toLowerCase();
+      if (["m", "p", "g"].includes(k)) { imposta(b, k); e.preventDefault(); return; }
+      if (k === "delete" || k === "backspace" || k === " ") { imposta(b, ""); e.preventDefault(); return; }
+      const mosse = {arrowright: 1, arrowleft: -1, arrowdown: colonne, arrowup: -colonne, tab: e.shiftKey ? -1 : 1};
+      if (k in mosse) {
+        const j = i + mosse[k];
+        if (j >= 0 && j < celle.length) { celle[j].focus(); e.preventDefault(); }
+      }
+    });
+  });
+  document.getElementById("annulla").addEventListener("click", () => {
+    cambiate().forEach(b => imposta(b, b.dataset.originale));
+  });
+  window.addEventListener("beforeunload", e => { if (cambiate().length) { e.preventDefault(); e.returnValue = ""; } });
+  salva.addEventListener("click", async () => {
+    const modifiche = cambiate().map(b => ({foglio: tab.dataset.foglio, riga: +b.dataset.riga,
+                                             colonna: +b.dataset.colonna, valore: b.textContent.trim()}));
+    salva.disabled = true; esito.textContent = "Salvataggio con LibreOffice…";
+    try {
+      const r = await fetch("{{ url_for('presenze_salva') }}", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({anno: tab.dataset.anno, mtime: tab.dataset.mtime, modifiche})});
+      const d = await r.json();
+      if (d.ok) {
+        celle.forEach(b => { b.dataset.originale = b.textContent.trim(); b.classList.remove("cambiata"); });
+        esito.textContent = "Salvato.";
+        location.reload();
+      } else {
+        esito.textContent = d.errore; esito.className = "errore";
+      }
+    } catch (e) {
+      esito.textContent = "Il cruscotto non risponde."; esito.className = "errore";
+    }
+    salva.disabled = false;
+  });
+})();
+</script>{% endblock %}

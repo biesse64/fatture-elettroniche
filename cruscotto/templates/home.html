@@ -67,6 +67,25 @@
   </div>
 </section>
 
+{# ------------------------------------------------------------ presenze #}
+<section class="blocco" id="presenze">
+  <h2>Presenze <small>{{ presenze.file or 'foglio non trovato' }}</small></h2>
+  <article class="riquadro">
+    {% if presenze.errore %}<p class="errore">Non riesco a leggere il foglio: {{ presenze.errore }}</p>
+    {% elif presenze.file %}
+      {% if presenze.oggi %}<p class="oggi-codici"><strong>Oggi:</strong> {% for n, v in presenze.oggi %}{{ n }} <strong>{{ v }}</strong>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      <p><strong>{{ presenze.foglio }}:</strong>
+        {% for n, t in presenze.clienti %}{{ n }} {{ t }} gg{% if not loop.last %}, {% endif %}{% else %}<span class="tenue">nessuna giornata segnata</span>{% endfor %}
+        {% if presenze.totale %} — totale {{ presenze.totale }} gg{% endif %}</p>
+      <div class="azioni">
+        <a class="btn primario" href="{{ url_for('presenze') }}">Apri il foglio</a>
+        <form method="post" action="{{ url_for('presenze_sincronizza') }}" class="in-linea"><button class="btn leggero">Sincronizza calendario</button></form>
+        {% if presenze.aperto %}<span class="tenue">aperto in LibreOffice</span>{% endif %}
+      </div>
+    {% endif %}
+  </article>
+</section>
+
 {# ------------------------------------------------------------ b) AdE #}
 <section class="blocco" id="ade">
   <h2>Fatture dal portale AdE <small>per il commercialista</small></h2>

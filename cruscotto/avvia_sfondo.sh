@@ -8,4 +8,6 @@ if curl -s -o /dev/null "http://127.0.0.1:$PORTA/"; then
   exit 0
 fi
 mkdir -p dati
+# librerie mancanti (es. odfpy per il foglio presenze, dalla versione 0.3): si installano da sole
+python3 -c "import flask, odf" 2>/dev/null || python3 -m pip install --user --quiet -r requirements.txt >> dati/programma.log 2>&1
 nohup python3 cruscotto.py >> dati/programma.log 2>&1 &

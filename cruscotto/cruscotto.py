@@ -26,6 +26,7 @@ from pathlib import Path
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, url_for
 
 import config_cruscotto as C
+import presenze as P
 
 QUI = Path(__file__).resolve().parent
 DATI = QUI / "dati"
@@ -39,6 +40,7 @@ app.secret_key = "cruscotto-locale"          # solo per i messaggi flash, nessun
 MESI = ["", "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto",
         "settembre", "ottobre", "novembre", "dicembre"]
 NOMI_LAVORI = {"ade": "Download fatture AdE", "lead": "Lead in Brevo"}
+GIORNI_SETT = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
 
 
 # ------------------------------------------------------------------ storico e lavori
@@ -319,6 +321,126 @@ def esito_knime(codice, testo):
     return {"esito": f"Non riuscito ({motivo}). Guarda il registro."}
 
 
+# ------------------------------------------------------------------ d) presenze
+def file_presenze(anno):
+    return C.PRESENZE_CARTELLA / C.PRESENZE_FILE.format(anno=anno)
+
+
+def anni_presenze():
+    anni = []
+    for f in C.PRESENZE_CARTELLA.glob(C.PRESENZE_FILE.format(anno="*")):
+        cifre = "".join(ch for ch in f.stem if ch.isdigit())
+        if len(cifre) == 4:
+            anni.append(int(cifre))
+    return sorted(anni)
+
+
+def foglio_del_mese(mesi, anno, mese):
+    for nome in mesi:
+        if P.mese_del_foglio(nome, anno) == (anno, mese):
+            return nome
+    return mesi[0] if mesi else None
+
+
+def riepilogo_presenze():
+    """Giornate del mese in corso per cliente (per il riquadro della home)."""
+    oggi = date.today()
+    f = file_presenze(oggi.year)
+    if not f.exists():
+        return {"file": None}
+    try:
+        elenco = P.leggi_foglio(f)
+        nome = foglio_del_mese(elenco["mesi"], oggi.year, oggi.month)
+        s = P.leggi_foglio(f, nome).get("struttura") if nome else None
+    except Exception as e:
+        return {"file": f.name, "errore": str(e)}
+    clienti = [(c["nome"], c["totale"]) for c in (s or {}).get("clienti", []) if c["totale"] not in ("", "0")]
+    oggi_codici = [(c["nome"], (c["celle"].get(oggi.day) or {}).get("v")) for c in (s or {}).get("clienti", [])]
+    return {"file": f.name, "foglio": nome, "clienti": clienti, "totale": (s or {}).get("totale"),
+            "oggi": [(n, v) for n, v in oggi_codici if v in P.CODICI],
+            "aperto": P.aperto_in_libreoffice(f)}
+
+
+@app.route("/presenze")
+def presenze():
+    anni = anni_presenze()
+    if not anni:
+        flash(f"Non trovo fogli presenze in {C.PRESENZE_CARTELLA}.", "errore")
+        return redirect(url_for("home"))
+    oggi = date.today()
+    anno = request.args.get("anno", type=int) or (oggi.year if oggi.year in anni else anni[-1])
+    if anno not in anni:
+        abort(404)
+    f = file_presenze(anno)
+    elenco = P.leggi_foglio(f)
+    nome = request.args.get("mese")
+    if nome not in elenco["mesi"]:
+        nome = foglio_del_mese(elenco["mesi"], anno, oggi.month if anno == oggi.year else 1)
+    dati = P.leggi_foglio(f, nome)
+    s = dati.get("struttura")
+    anno_m, mese_m = dati.get("mese") or (anno, 1)
+    giorni = []
+    if s:
+        for g in sorted(s["colonne_giorni"]):
+            try:
+                d = date(anno_m, mese_m, g)
+            except ValueError:
+                continue
+            grigio = any((c["celle"].get(g) or {}).get("sfondo") == "#eeeeee" for c in s["clienti"])
+            giorni.append({"g": g, "col": s["colonne_giorni"][g], "sett": GIORNI_SETT[d.weekday()],
+                           "festivo": d.weekday() >= 5 or grigio, "oggi": d == oggi})   # grigio = festivo nel foglio
+    return render_template("presenze.html", anni=anni, anno=anno, mesi=elenco["mesi"], nome=nome, s=s,
+                           giorni=giorni, file=f.name, mtime=f.stat().st_mtime, aperto=P.aperto_in_libreoffice(f),
+                           ultimo_sync=ultimo("sync"))
+
+
+@app.route("/presenze/salva", methods=["POST"])
+def presenze_salva():
+    dati = request.get_json(silent=True) or {}
+    try:
+        anno = int(dati.get("anno"))
+    except (TypeError, ValueError):
+        abort(400)
+    f = file_presenze(anno)
+    if not f.exists():
+        abort(404)
+    if abs(f.stat().st_mtime - float(dati.get("mtime") or 0)) > 1:
+        return jsonify({"ok": False, "errore": "Il foglio è cambiato da quando hai aperto la pagina (salvato da "
+                        "LibreOffice o dalla sincronizzazione). Ricarica la pagina e rifai le modifiche."}), 409
+    modifiche = [{"foglio": str(m["foglio"]), "riga": int(m["riga"]), "colonna": int(m["colonna"]),
+                  "valore": str(m.get("valore") or "").strip().lower()} for m in dati.get("modifiche") or []]
+    if not modifiche:
+        return jsonify({"ok": False, "errore": "Nessuna modifica da salvare."}), 400
+    try:
+        copia = P.scrivi_codici(f, modifiche, C.LIBREOFFICE_APP, C.PRESENZE_COPIE)
+    except (RuntimeError, subprocess.TimeoutExpired, OSError) as e:
+        return jsonify({"ok": False, "errore": str(e)}), 409
+    scrivi_storico("presenze", {"quando": datetime.now().isoformat(timespec="seconds"), "ok": True, "log": "",
+                                "descrizione": f"{f.name}: {len(modifiche)} celle", "copia": copia.name})
+    return jsonify({"ok": True, "salvate": len(modifiche)})
+
+
+@app.route("/presenze/apri", methods=["POST"])
+def presenze_apri():
+    f = file_presenze(request.form.get("anno", type=int) or date.today().year)
+    if f.exists():
+        subprocess.run(["open", "-a", C.LIBREOFFICE_APP, str(f)], check=False)
+    return redirect(request.referrer or url_for("presenze"))
+
+
+@app.route("/presenze/sincronizza", methods=["POST"])
+def presenze_sincronizza():
+    comando = C.PRESENZE_CARTELLA / C.PRESENZE_SINCRONIZZA
+    if not comando.exists():
+        flash(f"Non trovo «{C.PRESENZE_SINCRONIZZA}».", "errore")
+    else:
+        subprocess.run(["open", "-a", "Terminal", str(comando)], check=False)
+        scrivi_storico("sync", {"quando": datetime.now().isoformat(timespec="seconds"), "ok": True, "log": "",
+                                "descrizione": "sincronizzazione avviata nel Terminale"})
+        flash("Si apre il Terminale con l'anteprima: rispondi «s» per applicare le modifiche al calendario.", "ok")
+    return redirect(request.referrer or url_for("presenze"))
+
+
 # ------------------------------------------------------------------ pagine
 @app.template_filter("euro")
 def euro(v):
@@ -361,7 +483,7 @@ def comuni():
 def home():
     fatture = [{**p, "stato": riepilogo_fatture(p)} for p in C.FATTURE]
     ade = stato_ade()
-    return render_template("home.html", fatture=fatture, ade=ade, lead=stato_lead(),
+    return render_template("home.html", fatture=fatture, ade=ade, lead=stato_lead(), presenze=riepilogo_presenze(),
                            ultimo_ade=ultimo("ade"), lavori={k: in_corso(k) for k in NOMI_LAVORI},
                            oggi=date.today())
 

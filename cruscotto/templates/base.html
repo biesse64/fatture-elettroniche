@@ -10,6 +10,10 @@
 <body>
 <header class="testata">
   <a class="marchio" href="{{ url_for('home') }}">Cruscotto</a>
+  <nav class="menu" aria-label="Sezioni">
+    <a href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>Riepilogo</a>
+    <a href="{{ url_for('presenze') }}"{% if request.endpoint == 'presenze' %} aria-current="page"{% endif %}>Presenze</a>
+  </nav>
   <span class="data-oggi">{% block sottotitolo %}{% endblock %}</span>
   <form method="post" action="{{ url_for('chiudi') }}" class="chiudi">
     <button class="btn leggero" title="Chiude il cruscotto (i programmi delle fatture restano aperti)">Chiudi</button>
